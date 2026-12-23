@@ -177,6 +177,13 @@ test('unknown addresses lead to the empty plot', async ({ page }) => {
   await expect(page.locator('html')).toHaveClass(/js/);
 });
 
+test('a section has its own address on any page', async ({ page }) => {
+  await page.goto('./#/ru/byte');
+  await ready(page);
+  await expect(page.locator('main.on')).toHaveAttribute('data-p', 'docs');
+  await expect(page.locator('#rubyte')).toBeInViewport();
+});
+
 test('works from a subfolder, as on a project page', async ({ page }) => {
   await page.goto('/64k/');
   await ready(page);

@@ -9,7 +9,7 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   timeout: 45_000,
   reporter: [['list']],
-  use: { baseURL: `http://127.0.0.1:${port}/`, locale: 'en-US', trace: 'retain-on-failure' },
+  use: { baseURL: `http://127.0.0.1:${port}/`, locale: 'en-US', trace: 'on-first-retry' },
   webServer: {
     command: `node scripts/serve.ts --port ${port}`,
     url: `http://127.0.0.1:${port}/`,
