@@ -79,6 +79,7 @@ export const en = {
     label: 'Your name',
     go: 'Build the house',
     stay: 'It is kept in this browser only.',
+    again: 'Another name',
     a: 'Deploy a repo',
   },
 
@@ -125,7 +126,6 @@ export const en = {
     r: ['Frankfurt', 'Singapore', 'São Paulo'],
     limit: 'Stop the build over 65,536 bytes',
     go: 'Deploy',
-    again: 'Deploy another',
     log: 'Build log',
   },
   lost: {

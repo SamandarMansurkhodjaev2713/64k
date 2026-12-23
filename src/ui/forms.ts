@@ -1,7 +1,7 @@
-import { encode, file, hex } from '../city/bytes.ts';
-import { life, ran, settle, shine } from '../city/life.ts';
+import { B, encode, file, hex } from '../city/bytes.ts';
+import { clear, DOWN, life, ran, rebuild, restore, settle, shine, UP } from '../city/life.ts';
 import { MAX } from '../city/map.ts';
-import { live } from '../content/live.ts';
+import { live, type Lang } from '../content/live.ts';
 import { loop, site } from '../state.ts';
 import { $, $$, memory } from './dom.ts';
 
@@ -57,13 +57,25 @@ export function enter(name: string): void {
     const cells = row.children;
     row.hidden = !n;
     $('span', row).textContent = name;
-    cells[1].textContent = hex(life.house.at);
+    cells[1].textContent = hex(life.lodge.at);
     cells[2].textContent = String(n);
   }
   for (const e of $$('[data-n=size]'))
-    if (e.closest('table')) e.textContent = number(file.size + n);
+    if (e.closest('table')) e.textContent = number(file.weight + n);
   for (const e of $$('[data-n=free]'))
-    if (e.closest('table')) e.textContent = number(MAX - file.size - n);
+    if (e.closest('table')) e.textContent = number(MAX - file.weight - n);
+  // On a phone the form then folds into this one line, or it would hide the house it has built.
+  for (const e of $$('[role=status]')) {
+    const { lang } = e.closest('.w') as HTMLElement;
+    e.textContent = live[lang as Lang].built(n, hex(life.lodge.at));
+    e.closest('section')?.classList.add('done');
+  }
+}
+
+/** Back from the line to the form. */
+export function unfold(b: HTMLElement): void {
+  b.closest('section')?.classList.remove('done');
+  $('[name=name]', site.root).focus();
 }
 
 export function name(form: HTMLFormElement): void {
@@ -71,13 +83,10 @@ export function name(form: HTMLFormElement): void {
   const v = (form.elements.namedItem('name') as HTMLInputElement).value.trim();
   if (!complain(form, 'name', v ? '' : live[site.lang].badName)) return;
   settle(v);
-  if (site.calm) life.house.up = 1;
+  if (site.calm) life.lodge.up = 1;
   memory.set('64k-name', v);
   enter(v);
-  $('[role=status]', form).textContent = live[site.lang].built(
-    encode(v).length,
-    hex(life.house.at),
-  );
+  $('.re', form).focus();
   loop.wake();
 }
 
@@ -97,44 +106,71 @@ export function byte(form: HTMLFormElement): number {
 let tries = 0;
 const wait = (ms: number) => new Promise((ok) => setTimeout(ok, site.calm ? 0 : ms));
 
-/** The demo order. `heavy` in the name breaks the limit, an `offline/` owner fails once. */
+/**
+ * The demo order. The repository's own name builds a house on the empty land. `heavy` in the
+ * name breaks the limit, and the house comes down; an `offline/` owner fails once, before it.
+ */
 export async function deploy(form: HTMLFormElement): Promise<void> {
   ran(deploy);
   const t = live[site.lang];
-  const repo = (form.elements.namedItem('repo') as HTMLInputElement).value.trim();
-  const regions = $$<HTMLInputElement>('[name=r]:checked', form).map((r) => r.value);
+  const go = $<HTMLButtonElement>('[data-b]', form);
+  const label = go.firstChild as Text;
+  const log = $('.log', site.root);
+  const field = form.elements.namedItem('repo') as HTMLInputElement;
+  if (!log.hidden) {
+    log.hidden = true;
+    label.data = go.dataset.t ?? '';
+    field.focus();
+    return;
+  }
+  const repo = field.value.trim();
+  const regions = $$<HTMLInputElement>('[name=r]:checked', form).map(
+    (r) => r.parentElement?.textContent,
+  );
   if (!complain(form, 'reg', regions.length ? '' : t.badRegion))
     $<HTMLInputElement>('[name=r]', form).focus();
   if (!complain(form, 'repo', /^[\w.-]+\/[\w.-]+$/.test(repo) ? '' : t.badRepo) || !regions.length)
     return;
-  const go = $<HTMLButtonElement>('[data-b]', form);
-  const label = go.firstChild as Text;
-  const ready = label.data;
-  const log = $('.log', site.root);
+  go.dataset.t = label.data;
   log.hidden = false;
   log.textContent = '';
   go.disabled = true;
   label.data = t.busy;
-  const say = async (s: string) => {
-    log.append(s + '\n');
-    log.scrollIntoView({ block: 'nearest', behavior: site.calm ? 'auto' : 'smooth' });
+  const say = async (s: string, end = '') => {
+    const line = document.createElement('p');
+    line.className = end;
+    line.textContent = s;
+    log.append(line);
+    line.scrollIntoView({ block: 'nearest' });
     // The city works too: each step sweeps light over another stretch of the script.
-    shine(Math.random() * file.size, file.size, 0.9);
+    shine(Math.random() * file.weight, file.weight, 0.9);
     loop.wake();
     await wait(650);
   };
+  // The twelfth street of the block where the visitor's house stands on the eighth.
+  const a = (Math.ceil(file.weight / 256) << 8) + 176;
+  const bytes = encode(repo).subarray(0, 48);
+  const z = a + bytes.length;
+  B.fill(0, a, a + 48);
   await say(`${t.steps[0]} ${repo}`);
-  if (repo.startsWith('offline/') && !tries++) await say(t.offline);
+  if (repo.startsWith('offline/') && !tries++) await say(t.offline, 'no');
   else {
+    B.set(bytes, a);
+    rebuild(a, z, site.calm ? DOWN + UP : DOWN);
+    life.held = [a, z];
     await say(t.steps[1]);
-    if (repo.includes('heavy') && $<HTMLInputElement>('[name=limit]', form).checked)
-      await say(t.over);
-    else {
-      await say(t.steps[2]);
+    await say(t.steps[2]);
+    if (repo.includes('heavy') && $<HTMLInputElement>('[name=limit]', form).checked) {
+      clear(a, z);
+      await say(t.over, 'no');
+      B.fill(0, a, z);
+      restore();
+    } else {
       for (const r of regions) await say(`${t.steps[3]} ${r}`);
-      await say(t.done);
+      await say(t.done, 'yes');
     }
   }
   go.disabled = false;
-  label.data = ready;
+  label.data = t.again;
+  go.focus({ preventScroll: true });
 }

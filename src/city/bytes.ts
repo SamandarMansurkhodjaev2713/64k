@@ -7,7 +7,7 @@ export { hex } from './bytes-format.ts';
 export const B = new Uint8Array(MAX);
 
 export const file = {
-  size: 0,
+  weight: 0,
   text: '',
   parts: [] as Part[],
   lines: [0],
@@ -32,20 +32,27 @@ export async function read(arrived: () => void): Promise<void> {
     for (;;) {
       const { done, value } = await stream.read();
       if (done) break;
-      if (file.size + value.length > MAX) throw 0;
-      B.set(value, file.size);
-      file.size += value.length;
+      if (file.weight + value.length > MAX) throw 0;
+      B.set(value, file.weight);
+      file.weight += value.length;
       arrived();
     }
   } catch {
-    const own = enc.encode('<!doctype html>' + document.documentElement.outerHTML);
-    file.size = Math.min(own.length, MAX);
+    // The browser quotes every attribute, and the file does not: without this no element is found.
+    // The tag's name is cut short, or the page's own script would never end: see HTML, "double escaped".
+    const own = enc.encode(
+      '<!doctype html>' +
+        document.documentElement.outerHTML.replace(/^[^]*<scrip/, (m) =>
+          m.replace(/="([^\s"]+)"/g, '=$1'),
+        ),
+    );
+    file.weight = Math.min(own.length, MAX);
     file.approx = true;
     B.set(own.subarray(0, MAX));
   }
-  file.text = dec.decode(B.subarray(0, file.size));
-  for (let i = 0; i < file.size; i++) if (B[i] === 10) file.lines.push(i + 1);
-  file.parts = split(file.text, file.size, MAX);
+  file.text = dec.decode(B.subarray(0, file.weight));
+  for (let i = 0; i < file.weight; i++) if (B[i] === 10) file.lines.push(i + 1);
+  file.parts = split(file.text, file.weight, MAX);
   arrived();
 }
 
@@ -77,7 +84,7 @@ export function tell(o: number) {
   let a = o;
   while (a > 0 && (B[a] & 192) === 128) a--;
   let z = a + 1;
-  while (z < file.size && (B[z] & 192) === 128) z++;
+  while (z < file.weight && (B[z] & 192) === 128) z++;
   let lo = 0;
   let hi = file.lines.length - 1;
   while (lo < hi) {
@@ -86,7 +93,7 @@ export function tell(o: number) {
     else hi = mid - 1;
   }
   const start = file.lines[lo];
-  const line = dec.decode(B.subarray(start, (file.lines[lo + 1] ?? file.size + 1) - 1));
+  const line = dec.decode(B.subarray(start, (file.lines[lo + 1] ?? file.weight + 1) - 1));
   return {
     a,
     z,
@@ -94,7 +101,6 @@ export function tell(o: number) {
     line,
     row: lo,
     col: dec.decode(B.subarray(start, a)).length,
-    part: file.parts.find((p) => o >= p.a && o < p.b)?.name ?? 'free',
-    empty: o >= file.size,
+    empty: o >= file.weight,
   };
 }

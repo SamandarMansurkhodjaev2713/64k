@@ -1,5 +1,8 @@
 /*!=font*/
-/** Pen strokes on a grid 4 wide and 6 tall: pairs of digits are x and y, a space lifts the pen. */
+/**
+ * Pen strokes on a grid 4 wide and 6 tall: pairs of digits are x and y, a space lifts the pen.
+ * A y of 9 is the floor above the letters, where the breve and the two dots live.
+ */
 export const GLYPHS: Record<string, string> = {
   A: '0602204246 0444',
   B: '06003041423303 3344453606',
@@ -31,23 +34,23 @@ export const GLYPHS: Record<string, string> = {
   1: '012026',
   2: '004043030646',
   3: '00404606 1343',
-  4: '000343 4046',
+  4: '300444 3036',
   5: '400003434606',
-  6: '400006464303',
+  6: '300306464303',
   7: '004016',
   8: '0040460600 0343',
   9: '430300404606',
   '.': '06',
-  ',': '0607',
+  ',': '1607',
   '-': '0333',
   Б: '400006464303',
   Г: '400006',
   Д: '07065657 1612204046',
-  Ё: '42020646 0444 10 30',
+  Ё: '40000646 0333 19 39',
   Ж: '3036 003306 603366',
   З: '00404606 1343',
   И: '00064046',
-  Й: '02064246 1030',
+  Й: '00064046 1939',
   Л: '0602204046',
   П: '06004046',
   У: '000343 404606',

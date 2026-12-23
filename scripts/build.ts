@@ -7,8 +7,8 @@ import { page } from '../src/content/page.ts';
 import { ru } from '../src/content/ru.ts';
 
 const LIMIT = 65536;
-/** Long lines would make the source panel useless. */
-const LINE = 118;
+/** The source panel cuts lines around the chosen byte, so they may be long, but not endless. */
+const LINE = 240;
 const at = (p: string) => new URL('../' + p, import.meta.url);
 const size = (s: string) => new TextEncoder().encode(s).length;
 
@@ -74,7 +74,7 @@ export async function make(): Promise<string> {
     legalComments: 'inline',
     // Our own property names, none of which the browser or a string knows.
     mangleProps:
-      /^(phone|calm|built|held|rise|approx|rebuild|parts|hand|page|root|scene|pose|bank|hot|sel|dirty|yaw|pitch|dist|lens|night|cities|lines|calls|badName|badRepo|badRegion|badByte|units|steps|offline|busy|names)$/,
+      /^(phone|calm|built|held|rise|approx|rebuild|parts|hand|page|root|scene|pose|bank|hot|sel|dirty|yaw|pitch|dist|lens|night|cities|lines|calls|badName|badRepo|badRegion|badByte|units|steps|offline|busy|names|weight|lodge|wake|again|empty|range)$/,
     lineLimit: LINE,
     plugins: [shaders],
   });
@@ -86,7 +86,7 @@ export async function make(): Promise<string> {
   const icon = `<link rel=icon href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath d='M0 0h8v8H0z'/%3E%3Cpath fill='%23fff' d='M1 5h1v3H1zM3 2h2v6H3zM6 4h1v4H6z'/%3E%3C/svg%3E">\n`;
   const lead = '<canvas id=city aria-hidden=true></canvas><svg id=lead aria-hidden=true></svg>\n';
   const body = (t: Copy, lang: 'en' | 'ru') => page(t, lang) + '\n';
-  const raw = `${head}${lot}${icon}<!--=styles--><style>${css.code.trim()}</style>
+  const raw = `${head}${lot}${icon}<!--=styles--><style>${css.code.trim().replace(/--(i|p)(nk|aper)\b/g, '--$1')}</style>
 <!--=english--><body>${lead}${body(en, 'en')}<!--=russian-->${body(tie(ru), 'ru')}<script>${js.outputFiles[0].text.trim()}</script>`;
 
   // The page states its own weight, and the statement has a weight too: repeat until it holds.

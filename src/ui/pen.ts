@@ -8,8 +8,11 @@ export function pen(text: string, weight = 1.55): string {
   ran(pen);
   let d = '';
   let width = 0;
-  const rows = text.toUpperCase().split('|');
-  rows.forEach((row, n) => {
+  let y = 0;
+  let tail = 0;
+  for (const row of text.toUpperCase().split('|')) {
+    if (/[ЙЁ]/.test(row)) y += 2.4;
+    tail = /[,ДЦЩ]/.test(row) ? 1 : 0;
     let x = 0;
     for (const c of row.trim()) {
       const strokes = GLYPHS[c];
@@ -21,16 +24,17 @@ export function pen(text: string, weight = 1.55): string {
       for (const s of strokes.split(' ')) {
         for (let i = 0; i < s.length; i += 2) {
           m = Math.max(m, +s[i]);
-          d += `${i ? 'L' : 'M'}${x + +s[i]} ${(+s[i + 1] + n * LINE).toFixed(1)}`;
+          d += `${i ? 'L' : 'M'}${x + +s[i]} ${(y + (s[i + 1] === '9' ? -2 : +s[i + 1])).toFixed(1)}`;
         }
         if (s.length === 2) d += 'l.01 0';
       }
       x += m + 2.3;
     }
     width = Math.max(width, x - 2.3);
-  });
+    y += LINE;
+  }
   const w = width + weight;
-  const h = 6 + (rows.length - 1) * LINE + weight;
+  const h = y - LINE + 6 + tail + weight;
   const o = -weight / 2;
   return `<svg class=p aria-hidden=true viewBox="${o} ${o} ${w.toFixed(2)} ${h.toFixed(2)}" style="--w:${w.toFixed(2)}"><path d="${d}" fill=none stroke=currentColor stroke-width=${weight} stroke-linecap=square stroke-miterlimit=3 /></svg>`;
 }

@@ -11,8 +11,8 @@ import { pick, walk } from './city/walk.ts';
 import type { Lang } from './content/live.ts';
 import { loop, site } from './state.ts';
 import { dress } from './ui/buttons.ts';
-import { $, $$, memory } from './ui/dom.ts';
-import { address, byte, deploy, enter, name, price } from './ui/forms.ts';
+import { $, $$, memory, on } from './ui/dom.ts';
+import { address, byte, deploy, enter, name, price, unfold } from './ui/forms.ts';
 import { menu } from './ui/menu.ts';
 import { letter } from './ui/pen.ts';
 import { open, shut, tether } from './ui/source.ts';
@@ -94,7 +94,7 @@ function target(): Pose {
   // Half of the way is linear, so the camera never stands still under a moving hand.
   const e = (t + t * t * (3 - 2 * t)) / 2;
   const [a, b] = [view(stops[j].scene, through(j)), view(stops[j + 1].scene, through(j + 1))];
-  return closer(blend(a, b, e, Math.min(26, 5 + Math.hypot(a.x - b.x, a.z - b.z) / 8)));
+  return closer(blend(a, b, e, Math.min(12, 3 + Math.hypot(a.x - b.x, a.z - b.z) / 16)));
 }
 
 /** A new section: its words light up, and some sections have their own business in the city. */
@@ -107,8 +107,8 @@ function arrive(scene: string): void {
   if (touched) hand.on = false;
   if (scene === 'house' && !flown) {
     const h = $('[id$=house]', site.root);
-    const at = element(`id="${h.id}"`);
-    const tag = at && find('<h2>', file.text.indexOf(`id="${h.id}"`));
+    const at = element(`id=${h.id} `);
+    const tag = at && find('<h2>', file.text.indexOf(`id=${h.id} `));
     // On a phone the words already fill the lower half, so only the house rises there.
     if (tag && site.phone) life.sel = [tag[1], tag[1] + (site.lang === 'ru' ? 2 : 1)];
     else if (tag) open(tag[1]);
@@ -119,7 +119,7 @@ function arrive(scene: string): void {
 /** Lights the bytes of the words on screen. */
 function read0(scene: string): void {
   const s = $$('main.on section', site.root).find((e) => sceneOf(e) === scene);
-  const r = s && element(`id="${s.id}"`);
+  const r = s && element(`id=${s.id} `);
   if (r) shine(...r);
 }
 
@@ -140,11 +140,11 @@ function frame(now: number): void {
   clock += dt / 1000;
   let busy = false;
 
-  if (life.built < MAX + 2600 && file.size) {
+  if (life.built < MAX + 2600 && file.weight) {
     // Houses go up as fast as the bytes come in, but never faster than the eye can follow.
     life.built = site.calm
       ? MAX * 2
-      : Math.min(file.text ? MAX * 2 : file.size, life.built + dt * 34);
+      : Math.min(file.text ? MAX * 2 : file.weight, life.built + dt * 34);
     life.dirty = busy = true;
   }
   let to = target();
@@ -206,7 +206,7 @@ function frame(now: number): void {
 let under = -1;
 let asked = 0;
 function where(): void {
-  if (clock - asked < 0.12 || !file.size) return;
+  if ((clock - asked < 0.12 && !site.calm) || !file.weight) return;
   asked = clock;
   const p = cam.pose as Pose;
   const hit = walk(cam.eye, ray(p.sx, p.sy)).at;
@@ -214,7 +214,16 @@ function where(): void {
   const e = $('.at', site.root);
   const text = (file.approx ? '≈ ' : '') + hex(Math.max(0, site.byte < 0 ? under : site.byte));
   if (e.textContent !== text) e.textContent = text;
+  // On a phone the button that hands over the city must not lie on the words.
+  html.classList.toggle(
+    'lap',
+    $$('main.on .c', site.root).some((c) => {
+      const r = c.getBoundingClientRect();
+      return r.top < innerHeight && r.bottom > innerHeight - 66;
+    }),
+  );
 }
+const link = (o: number) => `#/${site.lang === 'ru' ? 'ru/' : ''}${hex(o)}`;
 
 /* ---------- addresses ---------- */
 
@@ -301,7 +310,7 @@ const bare = (e: Event) => {
   return t === canvas || t.matches('html,body,main,section,.w');
 };
 
-addEventListener('pointermove', (e) => {
+on(window, 'pointermove', (e) => {
   if (e.pointerType === 'mouse') {
     [hand.x, hand.y] = plane(e);
     hand.on = true;
@@ -313,7 +322,7 @@ addEventListener('pointermove', (e) => {
     loop.wake();
   }
 });
-html.addEventListener('pointerleave', () => {
+on(html, 'pointerleave', () => {
   hand.on = false;
   life.hot = [-1, -1];
 });
@@ -328,18 +337,18 @@ function tap(e: MouseEvent): void {
     open(byteAt[at]);
   }
 }
-addEventListener('click', tap);
+on(window, 'click', tap);
 
 /** The city in hand: one finger drags the ground, two fingers bring it closer. */
 const drag = new Map<number, { x: number; y: number }>();
-canvas.addEventListener('pointerdown', (e) => {
+on(canvas, 'pointerdown', (e) => {
   moved = 0;
   if (!site.hand) return;
   canvas.setPointerCapture(e.pointerId);
   drag.set(e.pointerId, { x: e.clientX, y: e.clientY });
   shut();
 });
-canvas.addEventListener('pointermove', (e) => {
+on(canvas, 'pointermove', (e) => {
   const was = drag.get(e.pointerId);
   const h = site.hand;
   if (!was || !h) return;
@@ -362,8 +371,9 @@ canvas.addEventListener('pointermove', (e) => {
   loop.wake();
 });
 for (const end of ['pointerup', 'pointercancel'] as const)
-  canvas.addEventListener(end, (e) => drag.delete(e.pointerId));
-canvas.addEventListener(
+  on(canvas, end, (e) => drag.delete(e.pointerId));
+on(
+  canvas,
   'wheel',
   (e) => {
     if (!site.hand) return;
@@ -374,7 +384,7 @@ canvas.addEventListener(
   { passive: false },
 );
 let touched = false;
-addEventListener('pointerdown', (e) => {
+on(window, 'pointerdown', (e) => {
   moved = 0;
   // A finger moves the sun too, and the sun stays there until the next section.
   touched = e.pointerType !== 'mouse';
@@ -415,7 +425,7 @@ function touchLabel(on: boolean): void {
 
 /* ---------- controls ---------- */
 
-document.addEventListener('click', (e) => {
+on(document, 'click', (e) => {
   const t = e.target as Element;
   if (t.closest('.menu')) menu();
   if (t.closest('.touch')) {
@@ -423,8 +433,9 @@ document.addEventListener('click', (e) => {
     else hold();
     loop.wake();
   }
-  if (t.closest('.at'))
-    location.hash = `#/${site.lang === 'ru' ? 'ru/' : ''}${hex(Math.max(0, under))}`;
+  if (t.closest('.at')) location.hash = link(Math.max(0, under));
+  const again = t.closest<HTMLElement>('.re');
+  if (again) unfold(again);
   const skip = t.closest('[data-skip]');
   if (skip) {
     e.preventDefault();
@@ -443,24 +454,29 @@ document.addEventListener('click', (e) => {
   const kb = t.closest<HTMLElement>('[data-w]')?.dataset.w;
   if (kb) {
     const w = $<HTMLInputElement>('[name=w]', site.root);
-    w.value = String(25 * Math.log10(+kb || file.size / 1000));
+    w.value = String(25 * Math.log10(+kb || file.weight / 1000));
     price();
   }
 });
-document.addEventListener('input', (e) => {
+on(document, 'input', (e) => {
   if ((e.target as Element).closest('[data-f=price]')) price();
 });
-document.addEventListener('submit', (e) => {
+on(document, 'submit', (e) => {
   e.preventDefault();
   const f = e.target as HTMLFormElement;
   if (f.dataset.f === 'name') name(f);
   if (f.dataset.f === 'deploy') void deploy(f);
   if (f.dataset.f === 'byte') {
     const n = byte(f);
-    if (n >= 0) location.hash = `#/${site.lang === 'ru' ? 'ru/' : ''}${hex(n)}`;
+    if (n >= 0) {
+      // The address changes, but the visitor stays by the form.
+      history.pushState(null, '', link(n));
+      open(n, true);
+      park();
+    }
   }
 });
-addEventListener('keydown', (e) => {
+on(window, 'keydown', (e) => {
   if (e.key === 'Escape') {
     if (site.hand) release();
     shut(true);
@@ -468,11 +484,12 @@ addEventListener('keydown', (e) => {
 });
 // Any impatience finishes the construction at once.
 for (const k of ['wheel', 'keydown', 'pointerdown', 'touchstart'] as const)
-  addEventListener(k, () => (life.built = Math.max(life.built, file.text ? MAX * 2 : 0)), {
+  on(window, k, () => (life.built = Math.max(life.built, file.text ? MAX * 2 : 0)), {
     passive: true,
   });
 
-addEventListener(
+on(
+  window,
   'scroll',
   () => {
     if (Math.abs(scrollY - parked) > innerHeight / 4) flown = false;
@@ -480,15 +497,14 @@ addEventListener(
   },
   { passive: true },
 );
-addEventListener('hashchange', () => route());
-addEventListener('visibilitychange', () => loop.wake());
-let width = innerWidth;
-addEventListener('resize', () => {
+on(window, 'hashchange', () => route());
+on(window, 'visibilitychange', () => loop.wake());
+// A folded form or a printed log moves everything below it.
+new ResizeObserver(measure).observe(document.body);
+on(window, 'resize', () => {
   const was = site.phone;
   size();
   if (was !== site.phone) letter(site.root, site.phone);
-  if (width !== innerWidth || !site.phone) measure();
-  width = innerWidth;
   loop.wake();
 });
 
@@ -510,7 +526,7 @@ void read(() => {
   const who = memory.get('64k-name');
   if (who) {
     settle(who);
-    life.house.up = 1;
+    life.lodge.up = 1;
     enter(who);
   }
   dress(site.root);
@@ -520,7 +536,6 @@ void read(() => {
     open(at);
     park();
   }
-  measure();
   loop.wake();
 });
 requestAnimationFrame(() => setTimeout(start));

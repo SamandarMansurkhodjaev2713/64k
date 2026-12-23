@@ -82,11 +82,11 @@ const views: Record<string, (w: number, ph: boolean) => Partial<Pose>> = {
       x: x + 0.5,
       z,
       y: 7,
-      dist: ph ? 32 : 19,
+      dist: ph ? 18 : 19,
       yaw: 0.55 + w * 0.5,
       pitch: -0.36,
       sx: ph ? 0 : 0.3,
-      sy: ph ? 0.45 : 0.25,
+      sy: ph ? 0.32 : 0.25,
       night: site.lang === 'ru' ? 0 : 1,
       u: -0.6,
       v: 0.9,
@@ -110,13 +110,14 @@ const views: Record<string, (w: number, ph: boolean) => Partial<Pose>> = {
       x,
       z,
       y: 9,
-      dist: ph ? 100 : 92,
-      yaw: fromEdge(x, z) + w * 0.2 - 0.1,
+      dist: ph ? 88 : 80,
+      // Aslant, with the sun at the viewer's shoulder: head on, every wall would be in shadow.
+      yaw: fromEdge(x, z) + 0.4 + w * 0.2,
       pitch: 0.066,
-      lens: ph ? 1.5 : 2.2,
+      lens: ph ? 1.7 : 2.2,
       sy: ph ? -0.5 : -0.45,
-      u: 0.3,
-      v: 0.5,
+      u: -2.4,
+      v: 0.9,
     };
   },
   receipt: (w, ph) => ({
@@ -134,20 +135,20 @@ const views: Record<string, (w: number, ph: boolean) => Partial<Pose>> = {
     v: 0.6,
   }),
   many: (w, ph) => ({
-    x: 780,
-    z: 760,
-    dist: 1500,
-    yaw: 0.35 + w * 0.2,
-    pitch: -0.5,
-    lens: ph ? 1 : 1.5,
-    sx: ph ? 0 : -0.15,
-    sy: -0.35,
+    // From the houses of the first city the camera climbs until it sees the other thirty-six.
+    x: 340 * w * w,
+    z: 340 * w * w + 20,
+    dist: 55 * 9 ** w,
+    yaw: 0.6 + w * 0.2,
+    pitch: -0.1 - w * 0.2,
+    lens: ph ? 1 : 1.3,
+    sy: ph ? -0.1 : 0,
     cities: 37,
     u: -0.5,
     v: 0.5,
   }),
   lot: (w, ph) => {
-    const h = life.house;
+    const h = life.lodge;
     const own = h.bytes.length;
     const [x, z] = place(
       (Math.ceil(part('free').a / 256) << 8) + 112 + Math.min(own || 16, 16) / 2,
@@ -156,12 +157,13 @@ const views: Record<string, (w: number, ph: boolean) => Partial<Pose>> = {
       x,
       z,
       y: own ? 4 : 1.5,
-      // The visitor's house is seen from the pavement, the empty lot from a rooftop.
-      dist: (own ? 14 : 27) * (ph ? 1.4 : 1),
-      yaw: 2 + w * 0.3,
+      // The visitor's house is seen from the pavement, the empty lot from a rooftop. A phone
+      // stands in front of it and steps back until the whole name fits.
+      dist: own ? (ph ? 12 + own : 17) : ph ? 38 : 27,
+      yaw: own && ph ? 0.5 : 2 + w * 0.3,
       pitch: own ? -0.24 : -0.46,
       sx: ph ? 0 : 0.6,
-      sy: ph ? 0.55 : 0,
+      sy: ph ? (own ? 0.1 : 0.55) : 0,
       night: 1,
       u: 0.8,
       v: 0.62,
@@ -199,15 +201,17 @@ const views: Record<string, (w: number, ph: boolean) => Partial<Pose>> = {
   byte: (w, ph) => ({ ...views.plan(w, ph), ...over('english') }),
   legend: (w, ph) => views.receipt(w, ph),
   deploy: (w, ph) => {
-    const [x, z] = place(part('free').a + 200);
+    // The twelfth street of the first empty block: a repository builds its house there.
+    const [x, z] = place((Math.ceil(part('free').a / 256) << 8) + 184);
     return {
       x,
       z,
-      dist: ph ? 46 : 34,
-      yaw: 1.2 + w * 0.3,
+      y: 4,
+      dist: ph ? 44 : 25,
+      yaw: 0.6 + w * 0.3,
       pitch: -0.26,
       sx: ph ? 0 : 0.6,
-      sy: ph ? 0.4 : -0.15,
+      sy: ph ? 0.7 : 0,
       night: 1,
       u: 0.6,
       v: 0.6,
@@ -229,10 +233,15 @@ const views: Record<string, (w: number, ph: boolean) => Partial<Pose>> = {
   },
 };
 
-export const view = (scene: string, w: number): Pose => ({
-  ...base,
-  ...views[scene](w, site.phone),
-});
+export function view(scene: string, w: number): Pose {
+  const p = { ...base, ...views[scene](w, site.phone) };
+  // A shift is counted in screen heights, so a narrow window would push the subject out of sight.
+  p.sx *= Math.min(1, innerWidth / innerHeight / 1.5);
+  return p;
+}
+
+/** Sections whose words stand on the right. */
+export const right = () => /plan|code|many|byte/.test(site.scene);
 
 /** The view of one chosen byte, or of the city in the visitor's hands, laid over any section. */
 export function closer(p: Pose): Pose {
@@ -250,7 +259,7 @@ export function closer(p: Pose): Pose {
     lens: 1.5,
     roll: 0,
     // Beside the text, on whichever side of the screen is free.
-    sx: site.phone ? 0 : /plan|code|many|byte/.test(site.scene) ? -0.5 : 0.6,
+    sx: site.phone ? 0 : right() ? -0.5 : 0.6,
     sy: site.phone ? 0.3 : 0.25,
     cities: 1,
   };

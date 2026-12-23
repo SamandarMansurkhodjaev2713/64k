@@ -17,7 +17,7 @@ export const life = {
   sel: [-1, -1] as [number, number],
   rise: 0,
   /** The visitor's house on the vacant lot. */
-  house: { at: MAX, bytes: new Uint8Array(0), up: 0 },
+  lodge: { at: MAX, bytes: new Uint8Array(0), up: 0 },
   /** A quarter kept lit by the page that talks about it. */
   held: [-1, -1] as [number, number],
   dirty: true,
@@ -29,8 +29,9 @@ const works: { a: number; b: number; t: number; rebuild: boolean }[] = [];
 export const DOWN = 160;
 export const UP = 520;
 
-export function rebuild(a: number, b: number): void {
-  works.push({ a, b, t: 0, rebuild: true });
+/** From `DOWN` on the houses only go up, for ground that was empty before. */
+export function rebuild(a: number, b: number, t = 0): void {
+  works.push({ a, b, t, rebuild: true });
 }
 /** Clears plots for good, until `restore`. */
 export function clear(a: number, b: number): void {
@@ -65,7 +66,7 @@ export function shine(a: number, b: number, v = 1): void {
 export function settle(name: string): void {
   const bytes = encode(name).subarray(0, 32);
   // The first wholly empty block, eighth street: the house stands alone in the middle of a lot.
-  life.house = { at: (Math.ceil(file.size / 256) << 8) + 112, bytes, up: 0 };
+  life.lodge = { at: (Math.ceil(file.weight / 256) << 8) + 112, bytes, up: 0 };
   life.dirty = true;
 }
 
@@ -74,7 +75,7 @@ let was: [number, number] = [0, 0];
 
 /** Height of one plot in bytes, with everything that is happening to it. */
 function height(o: number): number {
-  const h = life.house;
+  const h = life.lodge;
   let v = B[o];
   if (o >= h.at && o < h.at + h.bytes.length)
     v = h.bytes[o - h.at] * ease(h.up * 1.6 - (o - h.at) / 48);
@@ -105,8 +106,8 @@ export function live(dt: number): boolean {
     life.rise = Math.max(0, Math.min(1, life.rise + (want ? step : -step)));
     life.dirty = true;
   }
-  if (life.house.up < 1 && life.house.bytes.length) {
-    life.house.up = Math.min(1, life.house.up + dt / 1600);
+  if (life.lodge.up < 1 && life.lodge.bytes.length) {
+    life.lodge.up = Math.min(1, life.lodge.up + dt / 1600);
     life.dirty = true;
   }
   for (let i = works.length - 1; i >= 0; i--) {
@@ -124,7 +125,7 @@ export function live(dt: number): boolean {
   for (let o = 0; o < MAX; o++) {
     const i = spot[o] * 4;
     light[o] *= fade;
-    const own = o >= life.house.at && o < life.house.at + life.house.bytes.length;
+    const own = o >= life.lodge.at && o < life.lodge.at + life.lodge.bytes.length;
     const on =
       own ||
       (o >= life.sel[0] && o < life.sel[1]) ||
@@ -135,7 +136,7 @@ export function live(dt: number): boolean {
     while (q < file.parts.length - 1 && o >= file.parts[q].b) q++;
     const v = height(o);
     plots[i] = v;
-    plots[i + 2] = own ? life.house.bytes[o - life.house.at] : B[o];
+    plots[i + 2] = own ? life.lodge.bytes[o - life.lodge.at] : B[o];
     plots[i + 3] = q | (own ? 128 : 0);
     const b = ((spot[o] >> 12) << 4) | ((spot[o] >> 4) & 15);
     if (v > roofs[b]) roofs[b] = v;

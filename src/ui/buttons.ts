@@ -2,7 +2,7 @@ import { B, element } from '../city/bytes.ts';
 import { life, ran, rebuild } from '../city/life.ts';
 import { live } from '../content/live.ts';
 import { loop, site } from '../state.ts';
-import { $$ } from './dom.ts';
+import { $$, on } from './dom.ts';
 
 /** Skyline of a run of bytes. `down` flattens it from the left, as the city does. */
 function skyline(a: number, b: number, t = 1): string {
@@ -17,7 +17,7 @@ function skyline(a: number, b: number, t = 1): string {
   return d + 'V32Z';
 }
 
-export const own = (b: Element) => element(`data-b="${(b as HTMLElement).dataset.b}"`);
+export const own = (b: Element) => element(`data-b=${(b as HTMLElement).dataset.b}`);
 
 /** Gives every button the skyline and the weight of its own bytes. */
 export function dress(root: ParentNode): void {
@@ -29,25 +29,26 @@ export function dress(root: ParentNode): void {
       'beforeend',
       `<small>${n}${live[site.lang].b}</small><svg class=sky aria-hidden=true preserveAspectRatio=none viewBox="0 0 ${n} 32"><path d="${skyline(...r)}"/></svg>`,
     );
-    const on = () => {
-      life.hot = r;
+    const glow = (to: [number, number]) => () => {
+      life.hot = to;
       loop.wake();
     };
-    const off = () => {
-      life.hot = [-1, -1];
-      loop.wake();
-    };
-    b.addEventListener('pointerenter', on);
-    b.addEventListener('focus', on);
-    b.addEventListener('pointerleave', off);
-    b.addEventListener('blur', off);
-    b.addEventListener('click', () => raze(b, r));
+    for (const k of ['pointerenter', 'focus'] as const) on(b, k, glow(r));
+    for (const k of ['pointerleave', 'blur'] as const) on(b, k, glow([-1, -1]));
+    on(b, 'click', (e) => {
+      const to = b.getAttribute('href');
+      if (site.calm) return;
+      raze(b, r);
+      // A hand sees the houses fall before the page changes. A key press goes at once.
+      if (!to || !e.detail || e.metaKey || e.ctrlKey || e.shiftKey) return;
+      e.preventDefault();
+      setTimeout(() => (location.hash = to), 230);
+    });
   }
 }
 
 /** The press: the button's own houses come down, here and in the city, and go up again. */
 function raze(b: Element, r: [number, number]): void {
-  if (site.calm) return;
   rebuild(...r);
   loop.wake();
   const path = b.querySelector('path') as SVGPathElement;

@@ -35,6 +35,11 @@ test.describe('the file', () => {
     expect(text.match(/url\((?!#)/g)).toBeNull();
   });
 
+  test('has a script that ends', () => {
+    // After <!-- the characters <script inside a script keep it open, and it never runs.
+    expect(text.slice(text.lastIndexOf('<script>') + 8)).not.toMatch(/<script[\s/>]/);
+  });
+
   test('is black and white', () => {
     const css = text.slice(text.indexOf('<style>'), text.indexOf('</style>'));
     for (const c of css.match(/#[\da-f]{3,8}\b/gi) ?? []) expect(['#000', '#fff']).toContain(c);
@@ -78,8 +83,12 @@ test('mouse: from the first screen to a finished deploy', async ({ page }) => {
   await page.locator('#enrepo').fill('ann/site');
   await go.click();
   await expect(go).toBeDisabled();
-  await expect(page.locator('.on .log')).toContainText('Deployed', { timeout: 15_000 });
+  await expect(page.locator('.on .log .yes')).toContainText('Deployed', { timeout: 15_000 });
   await expect(go).toBeEnabled();
+  // The answer is on the screen together with the headline, which the header does not cover.
+  await expect(page.locator('.on .log .yes')).toBeInViewport({ ratio: 0.98 });
+  const top = await page.locator('main.on h1 svg').evaluate((e) => e.getBoundingClientRect().top);
+  expect(top).toBeGreaterThan(47);
 });
 
 test('a heavy page is stopped, and an outage is explained', async ({ page }) => {
@@ -89,10 +98,13 @@ test('a heavy page is stopped, and an outage is explained', async ({ page }) => 
     ['ann/heavy', 'one byte over'],
     ['offline/site', 'Nothing has changed'],
   ]) {
+    const go = page.locator('[data-b=end1]');
     await page.locator('#enrepo').fill(repo);
-    await page.locator('[data-b=end1]').click();
-    await expect(page.locator('.on .log')).toContainText(answer, { timeout: 15_000 });
-    await expect(page.locator('[data-b=end1]')).toBeEnabled();
+    await go.click();
+    await expect(page.locator('.on .log .no')).toContainText(answer, { timeout: 15_000 });
+    await expect(go).toContainText('Back to the form');
+    await go.click();
+    await expect(page.locator('#enrepo')).toBeFocused();
   }
 });
 
@@ -115,6 +127,9 @@ test('keyboard: menu, address, source, back', async ({ page, isMobile }) => {
   await page.keyboard.press('Enter');
   await expect(page.locator('.src')).toContainText('0x0002');
   await expect(page.locator('.src pre')).toBeFocused();
+  // The byte opens where the visitor stands, and only the address changes.
+  await expect(page).toHaveURL(/#\/0x0002$/);
+  await expect(page.locator('main.on')).toHaveAttribute('data-p', 'docs');
   await page.keyboard.press('ArrowRight');
   await expect(page.locator('.src')).toContainText('0x0003');
   await page.keyboard.press('Escape');
@@ -130,6 +145,56 @@ test('the menu opens at real addresses', async ({ page }) => {
   expect(file.subarray(at, at + 4).toString()).toBe('<h1>');
   await row.click();
   await expect(page).toHaveURL(/#\/docs$/);
+});
+
+const box = (page: Page, q: string) =>
+  page.locator(q).evaluate((e) => {
+    const { left, right, top, bottom } = e.getBoundingClientRect();
+    return { left, right, top, bottom };
+  });
+
+test('the menu fits every width, and nothing lies on its headlines', async ({ page }) => {
+  for (const width of [360, 390, 768, 1000, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('about:blank');
+    await page.goto('./#/ru/');
+    await ready(page);
+    await page.locator('.on .menu').click();
+    await expect(page.locator('dialog')).toBeVisible();
+    const button = await box(page, 'dialog button');
+    for (const line of await page.locator('dialog .big svg').all()) {
+      const r = await line.evaluate((e) => e.getBoundingClientRect().toJSON() as DOMRect);
+      expect(r.right, `${width}`).toBeLessThanOrEqual(width);
+      expect(r.top, `${width}`).toBeGreaterThanOrEqual(button.bottom);
+    }
+  }
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  expect(violations.map((v) => `${v.id}: ${v.nodes[0].html}`)).toEqual([]);
+});
+
+test('the source panel leaves the words of its section free', async ({ page }) => {
+  for (const width of [768, 1000, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('about:blank');
+    await page.goto('./#/ru/house');
+    await ready(page);
+    await expect(page.locator('.src')).toBeVisible();
+    const words = await box(page, '[id="/ru/house"] .c');
+    expect((await box(page, '.src')).left, `${width}`).toBeGreaterThan(words.right);
+  }
+});
+
+test('on a phone the form folds into a line and shows the house', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'a phone only');
+  await page.goto('./#/ru/lot');
+  await ready(page);
+  await page.locator('#runame').fill('Марина');
+  await page.locator('[data-b=rua5]').click();
+  await expect(page.locator('.on [role=status]')).toHaveText(/^Дом построен: 12 байт, адрес\s0x/);
+  const words = await box(page, '[id="/ru/lot"] .c');
+  expect(words.bottom - words.top).toBeLessThan(140);
+  await page.locator('.on .re').click();
+  await expect(page.locator('#runame')).toBeFocused();
 });
 
 test('a name becomes a house, stays, and goes on the receipt', async ({ page }) => {

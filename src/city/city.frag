@@ -87,7 +87,7 @@ void main() {
     if (lit > 0. && t < 400. && walk(q + n * .004 - d * .002, sun, 90)) lit = 0.;
     uint part = v.a & 127u;
     turned = part < 8u && (213 >> part & 1) == 1;   // neighbours differ, see PRINTED in walk.ts
-    float fine = glow > .1 ? 1. : 1. - smoothstep(.045, .13, px);      // detail that would only flicker far away
+    float fine = glow > .1 ? 1. : 1. - smoothstep(.07, .17, px);      // detail that would only flicker far away
     if (s == 0.) {
       k = lit > 0. ? .9 : .04;
       if (part == 127u) {                            // land nobody has: a survey cross every block
@@ -103,7 +103,7 @@ void main() {
         uint c = texelFetch(plots, ivec2(o >> 3 & 255, int(line) & 255), 0).b;
         bool car = (int(c) >> (o & 7) & 1) == 1 && fract(l) > .2 && abs(abs(w - .5) - .25) < .1;
         if (!(b.x >= 16. && b.y >= 16.)) {
-          if (abs(w - .5) < max(.02, px * .4) && fract(l * .0 + (along ? q.x : q.z) * 2.) > .5) k = 1. - k;
+          if (abs(w - .5) < max(.02, px * .4) && fract((along ? q.x : q.z) * 2.) > .5) k = 1. - k;
           if (car) k = lit > 0. ? 0. : 1.;
         }
       } else if (part == uint(land.x)) {             // the vacant lot: one peg per empty plot
@@ -126,7 +126,7 @@ void main() {
       else if (rim < px * 1.2 && fine > .3) k = s == 1. || k > .3 ? 0. : .5;
     }
     // From far away a house is smaller than a dot of ink: print the quarter, keep its avenues.
-    if (part < 64u && glow < .1) k = mix(k, s == 1. ? .96 : road ? 0. : .3, smoothstep(.07, .3, px) * .88), k = mix(k, .92, smoothstep(.5, 1.4, px));
+    if (part < 64u && glow < .1) k = mix(k, s == 1. ? .96 : road ? 0. : .3, smoothstep(.1, .4, px) * .88), k = mix(k, .92, smoothstep(.5, 1.4, px));
     else if (part > 64u) k = mix(k, .82, 1. - exp(-t * t / 90000.));
   }
   // Night does not fade in: it runs over the city from the camera to the horizon.

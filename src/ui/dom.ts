@@ -4,6 +4,14 @@ export const $$ = <T extends Element = HTMLElement>(q: string, root: ParentNode 
   ...root.querySelectorAll<T>(q),
 ];
 
+type Events = WindowEventMap & DocumentEventMap & HTMLElementEventMap;
+export const on = <K extends keyof Events>(
+  t: EventTarget,
+  kind: K,
+  f: (e: Events[K]) => void,
+  how?: AddEventListenerOptions,
+) => t.addEventListener(kind, f as EventListener, how);
+
 /** Storage may be forbidden; the site then simply forgets. */
 export const memory = {
   get(k: string): string | null {

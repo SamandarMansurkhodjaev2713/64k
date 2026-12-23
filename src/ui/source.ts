@@ -2,9 +2,10 @@ import { B, file, hex, tell } from '../city/bytes.ts';
 import { project } from '../city/camera.ts';
 import { life, plots, ran } from '../city/life.ts';
 import { MAX, place, spot, TALL } from '../city/map.ts';
+import { right } from '../city/scenes.ts';
 import { live } from '../content/live.ts';
 import { loop, site } from '../state.ts';
-import { $ } from './dom.ts';
+import { $, on } from './dom.ts';
 
 const box = document.createElement('aside');
 box.className = 'src';
@@ -65,12 +66,12 @@ export function shut(refocus = false): void {
   loop.wake();
 }
 
-box.addEventListener('click', (e) => {
+on(box, 'click', (e) => {
   const i = [...box.querySelectorAll('button')].indexOf(e.target as HTMLButtonElement);
   if (i === 2) shut(true);
   else if (i >= 0) step(i ? 1 : -1);
 });
-box.addEventListener('keydown', (e) => {
+on(box, 'keydown', (e) => {
   const d = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -16, ArrowDown: 16 }[e.key];
   if (d) {
     e.preventDefault();
@@ -91,6 +92,8 @@ export function tether(): void {
     if (lead.firstChild) lead.innerHTML = '';
     return;
   }
+  // The panel keeps to the side that the words leave free.
+  box.classList.toggle('l', right());
   const [x, z] = place(life.sel[0]);
   const p = project(x, (plots[spot[life.sel[0]] * 4] / 255) * TALL, z, innerWidth, innerHeight);
   const m = mark.getBoundingClientRect();

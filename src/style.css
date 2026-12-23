@@ -47,19 +47,19 @@ td,
   font-family: ui-monospace, Menlo, Consolas, monospace;
   font-variant-numeric: tabular-nums;
 }
-#city {
+#city,
+#lead,
+dialog {
   position: fixed;
   inset: 0;
   width: 100%;
   height: 100%;
+}
+#city {
   image-rendering: pixelated;
   z-index: -1;
 }
 #lead {
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100%;
   pointer-events: none;
   z-index: 3;
   fill: none;
@@ -88,16 +88,30 @@ td,
   outline-offset: 3px;
   box-shadow: 0 0 0 3px var(--paper);
 }
+/* Fields wear the frame inside, so it does not cut through their labels. */
+input:not([type='checkbox']):focus-visible {
+  outline-offset: -9px;
+  box-shadow: none;
+}
 main:focus,
 h1:focus,
 h2:focus {
   outline: 0;
   box-shadow: none;
 }
-a {
+a,
+button {
   color: inherit;
   text-underline-offset: 4px;
   text-decoration-thickness: 2px;
+}
+button {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
 }
 
 main {
@@ -117,36 +131,32 @@ header {
   z-index: 4;
   inset: 0 0 auto;
   display: flex;
-  gap: 4px;
-  padding: max(14px, env(safe-area-inset-top)) max(var(--m), env(safe-area-inset-right)) 0
+  padding: env(safe-area-inset-top) max(var(--m), env(safe-area-inset-right)) 0
     max(var(--m), env(safe-area-inset-left));
-  pointer-events: none;
+  background: #fff;
+  border-bottom: 3px solid #000;
 }
 header a,
 header button,
 .skip {
-  pointer-events: auto;
   display: flex;
   align-items: center;
   min-height: 44px;
   padding: 0 14px;
   background: #fff;
   color: #000;
-  border: 0;
-  font: inherit;
   font-size: 16px;
   font-weight: 700;
   text-decoration: none;
-  cursor: pointer;
 }
 header a:hover,
-header button:hover {
+header button:hover,
+.src button:hover {
   background: #000;
   color: #fff;
 }
 header nav {
   display: flex;
-  gap: 4px;
 }
 .logo {
   background: #000;
@@ -163,8 +173,7 @@ header nav {
   font-size: 16px;
 }
 .js [aria-current] {
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
+  text-decoration: 2px underline;
 }
 
 .skip:focus {
@@ -180,7 +189,7 @@ section {
   min-height: 100svh;
   display: flex;
   padding: 76px var(--m) var(--m);
-  margin-bottom: 110vh;
+  margin-bottom: 70vh;
   align-items: flex-end;
   pointer-events: none;
 }
@@ -210,7 +219,7 @@ section:last-child {
 .c {
   pointer-events: auto;
   color: var(--ink);
-  width: calc(var(--n, 6) * var(--g));
+  width: max(340px, var(--n, 6) * var(--g));
   padding: 22px 24px 24px;
   background: var(--paper);
   border: 3px solid var(--ink);
@@ -276,10 +285,8 @@ h2 svg {
   border: 3px solid var(--ink);
   background: var(--ink);
   color: var(--paper);
-  font: inherit;
   font-weight: 700;
   text-decoration: none;
-  cursor: pointer;
 }
 .go .q {
   background: var(--paper);
@@ -310,13 +317,10 @@ h2 svg {
   transform: translateY(3px);
 }
 .go :disabled {
-  background: repeating-conic-gradient(var(--ink) 0 25%, var(--paper) 0 50%) 0 0/4px 4px;
-  color: var(--ink);
-  cursor: progress;
-}
-.go :disabled span {
   background: var(--paper);
-  padding: 0 8px;
+  color: var(--ink);
+  border-style: dashed;
+  cursor: progress;
 }
 
 label,
@@ -390,19 +394,11 @@ fieldset {
   border: 0;
   padding: 0;
 }
-fieldset button {
+fieldset button,
+.re {
   margin-right: 20px;
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
   text-align: left;
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 4px;
-  cursor: pointer;
+  text-decoration: 2px underline;
 }
 .err {
   font-weight: 700;
@@ -434,6 +430,7 @@ th {
 }
 td {
   font-size: 16px;
+  white-space: nowrap;
 }
 td:last-child,
 thead th:last-child {
@@ -466,11 +463,30 @@ dd {
   margin: 0;
 }
 .log {
-  padding: 14px 16px;
   margin-top: 20px;
   font-size: 17px;
   border: 3px solid;
-  white-space: pre-line;
+}
+.log p {
+  margin: 0;
+  padding: 3px 16px;
+}
+.log .yes,
+.log .no {
+  padding-block: 12px;
+  font-weight: 700;
+}
+.log .yes {
+  background: var(--ink);
+  color: var(--paper);
+}
+.log .no {
+  border-top: 3px dashed;
+}
+/* While the build is printed, the form steps back to its one button. */
+form:has(+ .log:not([hidden])) > :not(.go),
+.re {
+  display: none;
 }
 
 .src {
@@ -478,11 +494,15 @@ dd {
   z-index: 3;
   right: var(--m);
   bottom: var(--m);
-  width: min(620px, 100vw - 2 * var(--m));
+  width: min(620px, 100vw - 2 * var(--m) - max(340px, 6 * var(--g)) - 12px);
   background: #fff;
   color: #000;
   border: 3px solid #000;
   font-size: 15px;
+}
+.l.src {
+  right: auto;
+  left: var(--m);
 }
 .src div {
   display: flex;
@@ -494,17 +514,8 @@ dd {
 }
 .src button {
   min-width: 44px;
-  height: 44px;
-  border: 0;
+  padding: 0 12px;
   border-left: 3px solid #000;
-  background: #fff;
-  color: #000;
-  font: inherit;
-  cursor: pointer;
-}
-.src button:hover {
-  background: #000;
-  color: #fff;
 }
 .src pre {
   margin: 0;
@@ -520,10 +531,6 @@ dd {
 }
 
 dialog {
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100%;
   max-width: none;
   max-height: none;
   margin: 0;
@@ -561,17 +568,21 @@ dialog {
 }
 .big svg {
   display: block;
-  width: calc(var(--w) * min(0.62vw, 0.78vh));
+  width: min(100% * var(--w) / var(--x), var(--w) * var(--h));
+}
+.big b {
+  display: block;
+  font:
+    700 17px Helvetica,
+    Arial,
+    sans-serif;
 }
 .dump button {
-  float: right;
-  min-height: 44px;
+  display: block;
+  margin: 0 0 8px auto;
   padding: 0 14px;
-  border: 0;
   background: #fff;
   color: #000;
-  font: inherit;
-  cursor: pointer;
 }
 
 .w:has(main:not([data-p='']).on) .touch {
@@ -604,7 +615,7 @@ dialog {
   }
   section {
     padding-block: 72px 80px;
-    margin-bottom: 80vh;
+    margin-bottom: 55vh;
   }
   [id$='/pricing'] {
     padding-bottom: 16px;
@@ -632,9 +643,20 @@ dialog {
     right: 16px;
     bottom: max(18px, env(safe-area-inset-bottom));
   }
-  [id$='house'] .hint {
+  [id$='house'] .hint,
+  .done .c > :not(form),
+  .done form > :not([role='status'], .re) {
     display: none;
   }
+  .done [role='status'] {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+  }
+  .done .re {
+    display: block;
+  }
+
   tbody a {
     min-height: 44px;
   }
@@ -647,12 +669,13 @@ dialog {
     padding-top: 2px;
   }
   .read main,
-  .read .touch {
+  .read .touch,
+  .lap .touch {
     visibility: hidden;
   }
-  .src {
+  .src.src {
     bottom: 0;
-    right: 0;
+    left: 0;
     width: 100%;
     border-width: 3px 0 0;
     padding-bottom: env(safe-area-inset-bottom);
@@ -664,11 +687,8 @@ dialog {
     grid-template-columns: 7ch 1fr;
     gap: 1.5ch;
   }
-  .dump a :nth-child(3) {
+  .dump a > :nth-child(3) {
     display: none;
-  }
-  .big svg {
-    width: calc(var(--w) * 0.86vw);
   }
 }
 @media (max-width: 380px) {
