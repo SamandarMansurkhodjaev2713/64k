@@ -1,0 +1,48 @@
+/** Words that appear only while something happens, so they live in the script. */
+const en = {
+  free: 'empty land',
+  names: { 10: 'line break', 32: 'space' } as Record<number, string>,
+  close: 'Close',
+  prev: 'Previous byte',
+  next: 'Next byte',
+  source: 'Source of this page. Arrow keys walk from byte to byte.',
+  approx: 'about',
+  b: ' B',
+  units: ['MB', 'GB', 'TB'],
+  badName: 'Write at least one letter.',
+  badRepo: 'Write it as owner/name, for example you/your-site.',
+  badRegion: 'Pick at least one region.',
+  badByte: 'Write a number up to 65535 or an address such as 0x3A2F.',
+  built: (n: number, at: string) => `Built: ${n} bytes at ${at}.`,
+  steps: ['Cloning', 'Building', 'Weighing index.html: 38,204 B', 'Copied to'],
+  over: 'Weighing index.html: 65,537 B. Stopped at 0x10000, one byte over the limit.',
+  offline: 'No answer from the repository. Nothing has changed, try again.',
+  busy: 'Deploying',
+  done: 'Deployed. In the real thing its address would be here.',
+  see: 'Look at them',
+};
+type Live = typeof en;
+const ru: Live = {
+  free: 'пустая земля',
+  names: { 10: 'перевод строки', 32: 'пробел' },
+  close: 'Закрыть',
+  prev: 'Предыдущий байт',
+  next: 'Следующий байт',
+  source: 'Исходник страницы. Стрелки ведут от байта к байту.',
+  approx: 'около',
+  b: ' Б',
+  units: ['МБ', 'ГБ', 'ТБ'],
+  badName: 'Нужна хотя бы одна буква.',
+  badRepo: 'Напишите владелец/имя, например you/your-site.',
+  badRegion: 'Выберите хотя бы один регион.',
+  badByte: 'Напишите число до 65535 или адрес, например 0x3A2F.',
+  built: (n, at) => `Построен: байт ${n}, адрес ${at}.`,
+  steps: ['Клонируем', 'Собираем', 'Взвешиваем index.html: 38 204 Б', 'Скопировано:'],
+  over: 'Взвешиваем index.html: 65 537 Б. Стоп на 0x10000, один байт лишний.',
+  offline: 'Репозиторий не ответил. Ничего не изменилось, попробуйте ещё раз.',
+  busy: 'Деплоим',
+  done: 'Готово. В настоящем сервисе здесь был бы адрес сайта.',
+  see: 'Посмотреть на них',
+};
+export const live = { en, ru };
+export type Lang = keyof typeof live;
