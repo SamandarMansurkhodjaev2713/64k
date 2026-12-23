@@ -1,0 +1,101 @@
+import { B, file, hex, tell } from '../city/bytes.ts';
+import { project } from '../city/camera.ts';
+import { life, plots, ran } from '../city/life.ts';
+import { MAX, place, spot, TALL } from '../city/map.ts';
+import { live } from '../content/live.ts';
+import { loop, site } from '../state.ts';
+import { $ } from './dom.ts';
+
+const box = document.createElement('aside');
+box.className = 'src';
+box.hidden = true;
+box.innerHTML =
+  '<div><p aria-live=polite></p><button>←</button><button>→</button><button></button></div><pre tabindex=0></pre>';
+const lead = $<SVGSVGElement>('#lead');
+let back: HTMLElement | null = null;
+
+/** Opens the source on a byte, raises its house and leads a line between the two. */
+export function open(o: number, focus = false): void {
+  ran(open);
+  if (!box.isConnected) document.body.append(box);
+  const t = live[site.lang];
+  const [prev, next, shut] = box.querySelectorAll('button');
+  prev.ariaLabel = t.prev;
+  next.ariaLabel = t.next;
+  shut.textContent = t.close;
+  box.lang = site.lang;
+  site.byte = Math.max(0, Math.min(MAX - 1, o));
+  const i = tell(site.byte);
+  life.sel = [i.a, i.z];
+  life.rise = Math.min(life.rise, 0.3);
+  const what = i.empty ? t.free : (t.names[B[i.a]] ?? `“${i.char}”`);
+  $('p', box).textContent = `${hex(site.byte)}  ${B[site.byte]}  ${what}`;
+  if (box.hidden) back = document.activeElement as HTMLElement;
+  box.hidden = false;
+  document.documentElement.classList.add('read');
+  const pre = $('pre', box);
+  pre.ariaLabel = t.source;
+  pre.textContent = '';
+  if (!i.empty) {
+    // Long lines are cut so that the marked character stays in the middle of the panel.
+    const width = Math.floor((box.clientWidth || 600) / 9.2) - 3;
+    const from = Math.max(0, Math.min(i.col - (width >> 1), i.line.length - width));
+    for (let r = Math.max(0, i.row - 2); r <= i.row + 2; r++) {
+      const line = r === i.row ? i.line : tell(file.lines[r] ?? MAX - 1).line;
+      const cut = r < file.lines.length ? line.slice(from, from + width) : '';
+      if (r === i.row) {
+        const mark = document.createElement('mark');
+        mark.textContent = i.char === '\n' ? ' ' : i.char;
+        pre.append(cut.slice(0, i.col - from), mark, cut.slice(i.col - from + i.char.length), '\n');
+      } else pre.append(cut + '\n');
+    }
+  }
+  if (focus) pre.focus({ preventScroll: true });
+  loop.wake();
+}
+
+export function shut(refocus = false): void {
+  life.sel = [-1, -1];
+  if (box.hidden) return;
+  box.hidden = true;
+  document.documentElement.classList.remove('read');
+  site.byte = -1;
+  lead.innerHTML = '';
+  if (refocus) back?.focus({ preventScroll: true });
+  loop.wake();
+}
+
+box.addEventListener('click', (e) => {
+  const i = [...box.querySelectorAll('button')].indexOf(e.target as HTMLButtonElement);
+  if (i === 2) shut(true);
+  else if (i >= 0) step(i ? 1 : -1);
+});
+box.addEventListener('keydown', (e) => {
+  const d = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -16, ArrowDown: 16 }[e.key];
+  if (d) {
+    e.preventDefault();
+    step(d);
+  }
+  if (e.key === 'Escape') shut(true);
+});
+/** Walks by whole characters sideways and by streets of sixteen up and down. */
+function step(d: number): void {
+  const i = tell(site.byte);
+  open(d === 1 ? i.z : d === -1 ? i.a - 1 : site.byte + d);
+}
+
+/** The line from the roof to the marked character, redrawn with every frame of the city. */
+export function tether(): void {
+  const mark = box.hidden || site.byte < 0 ? null : box.querySelector('mark');
+  if (!mark) {
+    if (lead.firstChild) lead.innerHTML = '';
+    return;
+  }
+  const [x, z] = place(life.sel[0]);
+  const p = project(x, (plots[spot[life.sel[0]] * 4] / 255) * TALL, z, innerWidth, innerHeight);
+  const m = mark.getBoundingClientRect();
+  const X = m.left + m.width / 2;
+  if (!p) return;
+  const d = `M${p[0].toFixed(1)} ${p[1].toFixed(1)}V${Math.max(66, p[1] - 34).toFixed(1)}H${X.toFixed(1)}V${m.top.toFixed(1)}`;
+  lead.innerHTML = `<path d="${d}"/><path d="${d}"/>`;
+}
