@@ -7,7 +7,7 @@ Two things move: a plane that cannot stop at once, and houses made of data.
 - It **follows** the scroll as an exponential with a time constant of 150 ms. After 450 ms it has covered 95 % of the way. Scrolling back needs no separate animation.
 - Between two sections half of the way is linear and half is a smoothstep, `(t + t²(3 − 2t)) / 2`. The camera never stands still under a moving hand.
 - Distance is mixed as a **ratio**, `a·(b/a)ᵗ`: going from 19 units to 1,500 feels even all the way.
-- Travelling adds height, `hop·sin²(πt)`. The hop is 9 units plus a sixteenth of the ground distance, at most 20: enough to clear the roofs, whose top is 13. Sections stand 20 % of a screen apart, 14 % on a phone, so one slab comes as the other leaves and no stop is without words for long.
+- Travelling adds height, `hop·sin²(πt)`. The hop is 9 units plus a sixteenth of the ground distance, at most 20: enough to clear the roofs, whose top is 13. Sections stand 9 % of a screen apart, so one slab comes as the other leaves and no stop is without words for long.
 - **Bank** comes from the turn itself: `atan(turn rate × speed / 90)`, at most 0.55 rad, smoothed over 260 ms. A straight flight has no roll. In the code scene the horizon is tilted by 0.16 rad on purpose.
 - Changing the page is one flight of 1,500 ms, cubic at both ends, 18 units of hop, the shorter way round.
 
@@ -25,6 +25,10 @@ Two things move: a plane that cannot stop at once, and houses made of data.
 ## The menu
 
 The menu is a long sheet of hex. The sheet is folded along every line. Each line hangs on the one above it and falls open in 340 ms, 9 ms after its neighbour. Closing is the same film backwards, 1.7 times faster, from wherever the sheet is, and only then does the page fly to the chosen place. Under a pointer or in focus a headline reads itself out of its own bytes in 420 ms.
+
+## How words leave
+
+A slab waits 76 px from the top until its section is over, then rolls up like a blind in 200 ms, nine lines, and comes down the same way when the page is scrolled back. So the header never cuts a slab in two, wherever the visitor stops. A slab taller than the screen passes under the header while it is read and rolls up when only its last lines are left. With the keyboard focus inside, a slab stays.
 
 ## The light under the hand
 

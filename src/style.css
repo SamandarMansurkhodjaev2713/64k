@@ -4,6 +4,7 @@
   --g: 6.25vw;
   --m: calc(var(--g) / 2);
   --a: #ff4ac4;
+  --f: Menlo, Consolas, monospace;
   background: #fff;
 }
 * {
@@ -16,7 +17,7 @@ html {
 body {
   margin: 0;
   font:
-    21px/1.36 Helvetica,
+    clamp(19px, 1.7vw, 27px) / 1.36 Helvetica,
     Arial,
     sans-serif;
   color: var(--ink);
@@ -27,7 +28,8 @@ html:not(.nogl) .flat,
 .js .w:not(.on) {
   display: none !important;
 }
-.n {
+.n,
+dialog {
   --ink: #fff;
   --paper: #000;
 }
@@ -38,7 +40,7 @@ td,
 .src,
 .log,
 .dump {
-  font-family: Menlo, Consolas, monospace;
+  font-family: var(--f);
   font-variant-numeric: tabular-nums;
 }
 #city,
@@ -58,10 +60,8 @@ dialog {
   pointer-events: none;
   z-index: 3;
   fill: none;
-  stroke-width: 2;
-}
-#lead path:last-child {
   stroke: var(--a);
+  stroke-width: 2;
 }
 #lead path:first-child {
   stroke: #000;
@@ -82,10 +82,7 @@ dialog {
   right: -3px;
   bottom: 100%;
   padding: 0 10px;
-  font:
-    700 17px/26px Menlo,
-    Consolas,
-    monospace;
+  font: 700 17px/26px var(--f);
 }
 /* On the first visit the slab with the words is the last house to land. */
 @keyframes land {
@@ -143,8 +140,13 @@ dd {
   margin: 0;
 }
 .hint,
-.at {
-  font-size: 18px;
+.at,
+td,
+.log,
+header a,
+header button,
+.skip {
+  font-size: max(18px, 0.84em);
 }
 /* Without the script both languages are read one after the other, with nothing that needs it. */
 html:not(.js) header button {
@@ -190,8 +192,6 @@ header button,
   padding: 0 14px;
   background: #fff;
   color: #000;
-  font-size: 18px;
-  font-weight: 700;
   text-decoration: none;
 }
 header nav {
@@ -226,16 +226,19 @@ header nav {
 
 section {
   position: relative;
-  min-height: 100vh;
   min-height: 100svh;
   display: flex;
   padding: 76px var(--m) var(--m);
-  margin-bottom: 20vh;
+  margin-bottom: 9vh;
   align-items: flex-end;
   pointer-events: none;
 }
 section:last-child {
   margin-bottom: 0;
+}
+/* The first slab is short: the next one comes sooner, so the way to it is not without words. */
+[id$='/'] {
+  margin-bottom: -20vh;
 }
 .t {
   align-items: flex-start;
@@ -246,7 +249,7 @@ section:last-child {
 .r {
   justify-content: flex-end;
 }
-[id$='/pricing'] {
+[id$='pricing'] {
   flex-direction: column;
   justify-content: flex-end;
   align-items: flex-start;
@@ -263,8 +266,18 @@ section:last-child {
   width: max(340px, var(--n, 6) * var(--g));
   padding: 22px 24px 24px;
   background: var(--paper);
-  border: 3px solid var(--ink);
+  border: 3px solid;
   position: relative;
+  clip-path: inset(-40px);
+  transition: clip-path 0.2s steps(9);
+}
+/* Words wait under the header until their screen is over, and then roll up like a blind. */
+.c:only-child {
+  position: sticky;
+  top: 76px;
+}
+.gone:not(:has(:focus-visible)) {
+  clip-path: inset(0 0 100%);
 }
 .c > *,
 form > * {
@@ -273,7 +286,7 @@ form > * {
 .c > p,
 form > p {
   margin-top: 14px;
-  max-width: 34em;
+  text-wrap: pretty;
 }
 .t .c,
 .m .c {
@@ -287,8 +300,7 @@ form > p {
   padding: 10px 0;
 }
 .lede {
-  font-size: 27px;
-  font-weight: 700;
+  font-size: 1.12em;
   line-height: 1.24;
 }
 h1,
@@ -325,7 +337,6 @@ h2 svg {
   border: 3px solid var(--ink);
   background: var(--ink);
   color: var(--paper);
-  font-weight: 700;
   text-decoration: none;
 }
 .go .q {
@@ -334,10 +345,7 @@ h2 svg {
 }
 .go small {
   white-space: nowrap;
-  font:
-    16px Menlo,
-    Consolas,
-    monospace;
+  font: max(16px, 0.7em) var(--f);
 }
 .sky {
   position: absolute;
@@ -368,14 +376,12 @@ label,
 legend {
   display: block;
   margin-top: 14px !important;
-  padding: 0;
-  font-weight: 700;
 }
 input:not([type='checkbox'], [type='range']) {
   width: 100%;
   height: 52px;
   padding: 0 14px;
-  border: 3px solid var(--ink);
+  border: 3px solid;
   border-radius: 0;
   background: var(--paper);
   color: var(--ink);
@@ -438,10 +444,7 @@ fieldset button,
 .re {
   margin-right: 20px;
   text-align: left;
-  text-decoration: 2px underline;
-}
-.err {
-  font-weight: 700;
+  text-decoration: underline;
 }
 .err:empty {
   display: none;
@@ -459,9 +462,20 @@ th {
   text-align: left;
   font-weight: 400;
 }
+header a,
+header button,
+.skip,
+.lede,
+.go a,
+.go button,
+label,
+legend,
+.err,
+dt,
+.yes,
+.no,
 thead th,
-tfoot th,
-tfoot td {
+tfoot * {
   font-weight: 700;
 }
 td,
@@ -469,7 +483,6 @@ th {
   padding: 4px 12px 4px 0;
 }
 td {
-  font-size: 18px;
   white-space: nowrap;
 }
 td:last-child,
@@ -481,20 +494,17 @@ tbody a {
   display: inline-flex;
   align-items: center;
 }
-tfoot tr:first-child > *,
 thead th {
   border-bottom: 3px solid;
 }
 tfoot tr:first-child > * {
-  border-top: 3px solid;
+  border-block: 3px solid;
 }
 dt {
   margin-top: 12px;
-  font-weight: 700;
 }
 .log {
   margin-top: 20px;
-  font-size: 18px;
   border: 3px solid;
 }
 .log p {
@@ -504,7 +514,6 @@ dt {
 .log .yes,
 .log .no {
   padding-block: 12px;
-  font-weight: 700;
 }
 .log .no {
   border-top: 3px dashed;
@@ -524,7 +533,7 @@ form:has(+ .log:not([hidden])) > :not(.go),
   background: #fff;
   color: #000;
   border: 3px solid #000;
-  font-size: 16px;
+  font-size: 18px;
 }
 .l.src {
   right: auto;
@@ -562,8 +571,6 @@ dialog {
   border: 0;
   background: none;
   color: #fff;
-  --ink: #fff;
-  --paper: #000;
 }
 .dump {
   display: flex;
@@ -649,17 +656,13 @@ dialog {
   }
   section {
     padding-block: 72px 80px;
-    margin-bottom: 14vh;
   }
-  [id$='/pricing'] {
+  [id$='pricing'] {
     padding-bottom: 16px;
   }
   .c {
     width: 100% !important;
     padding: 16px;
-  }
-  .lede {
-    font-size: 22px;
   }
   h1 svg,
   h2 svg {
@@ -684,7 +687,6 @@ dialog {
   }
   .done [role='status'] {
     margin: 0;
-    font-size: 18px;
     font-weight: 700;
   }
   .done .re {

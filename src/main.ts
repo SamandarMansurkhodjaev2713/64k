@@ -67,8 +67,6 @@ function size(): void {
 
 const sceneOf = (s: HTMLElement) => s.id.split('/').pop() || 'top';
 let stops: { scene: string; a: number; b: number }[] = [];
-/** Top and bottom of every slab on the page. */
-let slabs: number[][] = [];
 let flight: { from: Pose; t: number; ms: number } | null = null;
 let shown = '';
 /** The first two seconds of a visit. */
@@ -83,10 +81,6 @@ function measure(): void {
   stops = all('main.on section').map((s) => {
     const top = s.offsetTop;
     return { scene: sceneOf(s), a: top, b: Math.max(top, top + s.offsetHeight - h) };
-  });
-  slabs = all('main.on .c').map((c) => {
-    const r = c.getBoundingClientRect();
-    return [r.top + scrollY, r.bottom + scrollY];
   });
   aim();
 }
@@ -248,16 +242,21 @@ function where(): void {
   // Windows light up around it, and stay lit for a while along the way it has gone.
   touch(under, clamp(p.dist / 6, 2, 9));
   // Among many cities the light lies on the first one: this page, where the visitor is now.
-  bright =
-    p.cities > 2 && p.dist > 250 ? [136, 136, 330] : [...place(under), 2 * Math.sqrt(p.dist)];
+  bright = p.dist > 999 ? [136, 136, 330] : [...place(under), 1.7 * Math.sqrt(p.dist)];
   const e = here('.at');
   const text = (file.approx ? '≈ ' : '') + hex(Math.max(0, site.byte < 0 ? under : site.byte));
   if (e.textContent !== text) e.textContent = text;
+  let low = false;
+  for (const c of all('main.on .c')) {
+    const { top, bottom, height } = c.getBoundingClientRect();
+    // A slab that reaches the header rolls up line by line: it is never cut in two. One that is
+    // taller than the screen is first read to its last lines.
+    const gone = height > innerHeight - 92 ? bottom < innerHeight * 0.4 : top < 56;
+    c.classList.toggle('gone', gone);
+    low ||= !gone && top < innerHeight && bottom > innerHeight - 66;
+  }
   // On a phone the button that hands over the city must not lie on the words.
-  mood(
-    'lap',
-    slabs.some(([a, b]) => a < scrollY + innerHeight && b > scrollY + innerHeight - 66),
-  );
+  mood('lap', low);
 }
 const link = (o: number) => `#/${ru() ? 'ru/' : ''}${hex(o)}`;
 

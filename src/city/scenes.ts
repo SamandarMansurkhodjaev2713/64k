@@ -63,16 +63,18 @@ const views: Record<string, (w: number, ph: boolean) => Partial<Pose>> = {
     const { x, z } = over(ru() ? 'russian' : 'english');
     const b = clamp(Math.floor(x / BLOCK), 0, 14);
     return {
+      // Over the middle of an avenue, among the roofs: a Russian letter is twice as high.
       x: b * BLOCK + 16.5,
-      z: z + w * 6,
-      y: 0.55,
-      dist: 0.5,
+      z: z + w * 9,
+      y: ru() ? 8 : 3.5,
+      dist: 14,
       yaw: 0,
-      pitch: 0.5,
-      lens: ph ? 0.75 : 0.8,
+      pitch: -0.2,
+      lens: ph ? 1 : 1.4,
+      sy: 0.36,
       night: 1,
       u: 0.2,
-      v: 0.6,
+      v: 0.75,
     };
   },
   plan: (w, ph) => ({

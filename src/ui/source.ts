@@ -39,7 +39,7 @@ export function open(o: number, focus = false): void {
   pre.textContent = '';
   if (!i.empty) {
     // Long lines are cut so that the marked character stays in the middle of the panel.
-    const width = Math.floor((box.clientWidth || 600) / 9.7) - 3;
+    const width = Math.floor((box.clientWidth || 600) / 10.9) - 3;
     const from = Math.max(0, Math.min(i.col - (width >> 1), i.line.length - width));
     for (let r = Math.max(0, i.row - 2); r <= i.row + 2; r++) {
       const line = r === i.row ? i.line : tell(file.lines[r] ?? MAX - 1).line;

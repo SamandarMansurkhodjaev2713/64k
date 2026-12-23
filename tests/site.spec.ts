@@ -277,6 +277,27 @@ test('the city can be taken in hand and a tap opens a byte', async ({ page, isMo
   await expect(page.locator('html')).not.toHaveClass(/free/);
 });
 
+test('no slab stops half way under the header', async ({ page }) => {
+  await page.goto('/#/');
+  await page.waitForTimeout(3000);
+  const cut = await page.evaluate(async () => {
+    const bad: string[] = [];
+    const end = document.documentElement.scrollHeight - innerHeight;
+    for (let y = 0; y < end; y += innerHeight * 0.37) {
+      scrollTo(0, y);
+      await new Promise((ok) => setTimeout(ok, 260));
+      for (const c of document.querySelectorAll('main.on .c')) {
+        const { top, bottom, height } = c.getBoundingClientRect();
+        // Only a slab taller than the screen may pass under the header, while it is being read.
+        if (height > innerHeight - 92 || top > 48 || bottom < 48) continue;
+        if (!c.classList.contains('gone')) bad.push(`${c.parentElement?.id} at ${Math.round(y)}`);
+      }
+    }
+    return bad;
+  });
+  expect(cut).toEqual([]);
+});
+
 test('without JavaScript both languages can be read', async ({ browser }) => {
   const c = await browser.newContext({ javaScriptEnabled: false });
   const p = await c.newPage();

@@ -31,7 +31,7 @@ Black on this pink reads at 7.0 to 1. Pink never carries words by itself. The li
 | Bytes follow a Hilbert curve, 256 to a block                                   | Neighbours in the file stay neighbours in the city, so each part of the file is one solid quarter                                                                        |
 | One bit per pixel, 8×8 Bayer matrix                                            | Ink, paper and one colour, and the threshold pattern stands still while the camera flies, unlike noise                                                                   |
 | Quarters are printed in negative by turns                                      | Two colours give depth when they swap at a border. A lit window on a dark wall also reads better than a dark window on a light one                                       |
-| Headlines are drawn from strokes in the file, small text is Helvetica or Arial | The own typeface costs 1,166 bytes and holds both alphabets. At 19 pixels a system grotesque is easier to read                                                           |
+| Headlines are drawn from strokes in the file, small text is Helvetica or Arial | The own typeface costs 1,166 bytes and holds both alphabets. At 18 to 27 pixels a system grotesque is easier to read                                                     |
 | One slab per screen on a sixteen-column grid                                   | The city is built in sixteens, so the text is too                                                                                                                        |
 | No sound                                                                       | The city is made of paper and ink                                                                                                                                        |
 
@@ -39,14 +39,14 @@ Black on this pink reads at 7.0 to 1. Pink never carries words by itself. The li
 
 | Section                       | Camera                                                                                                                           | Print                            |
 | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
-| Every byte is a house         | 16 units above the stylesheet, horizon in view, sun behind the pointer                                                           | Day                              |
-| You are standing in this text | On the pavement, looking up between two rows of the English text                                                                 | Night                            |
-| Sixteen by sixteen            | Straight down on the plan                                                                                                        | Day                              |
+| Every byte is a house         | Over the roofs of the stylesheet, horizon in view, sun behind the pointer, light under the hand                                  | Day                              |
+| You are standing in this text | Between the roofs of the text that is being read, looking along its avenue to the moon                                           | Night                            |
+| Sixteen by sixteen            | Straight down on the plan, with one block of 256 bytes lit                                                                       | Day                              |
 | Eight windows, one letter     | One house at full height, its neighbours bow; a line leads to the character in the source                                        | Night in English, day in Russian |
 | Lights on means running       | Low banked turn over the script, streets lit by running functions                                                                | Night                            |
 | Downtown speaks Russian       | From outside the city, aslant and almost level with the ground, sun at the viewer's shoulder: Cyrillic towers with their windows | Day                              |
 | The receipt                   | Above a long avenue, flying along it; cars are set bits                                                                          | Night                            |
-| The usual page is 37 of these | From the houses of the first city the camera climbs until the other 36 come into view                                            | Day                              |
+| The usual page is 37 of these | From the houses of the first city the camera climbs until all 37 lie like stamps on a sheet, this page in the light              | Day                              |
 | There is still room           | A rooftop at the edge of the vacant lot, then the pavement in front of the new house                                             | Night                            |
 | Prices                        | A model of the visitor's own page weight, one city per 64 KiB                                                                    | Day                              |
 | Docs                          | A low circle over the script, a plan, the avenue                                                                                 | Night, day, night                |
@@ -58,7 +58,7 @@ Black on this pink reads at 7.0 to 1. Pink never carries words by itself. The li
 One screen, one thought. The slab takes the full width and stands low, the city takes the rest, and the subject of each camera moves up into the free half.
 
 1. The headline and the lede, houses filling the lower half.
-2. The street, seen through a wider lens because the screen is narrow.
+2. The roofs of the text and the moon above the slab, through a wider lens because the screen is narrow.
 3. The plan above the slab.
 4. One tall house above the slab, without the source panel: there is no room for both. A tap on any house opens the panel.
 5. The receipt covers the avenue, the avenue runs out from under it.
