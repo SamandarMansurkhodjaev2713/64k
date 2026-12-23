@@ -1,0 +1,56 @@
+# Direction
+
+**Feeling.** Looking down from a plane at a city and realising that you are flying over the page you are reading.
+
+**The law.** One byte is one house. Its height is the value of the byte, its windows are the eight bits, its address is the offset in the file. Nothing in the picture is there for decoration: if a house is lit, that code is running or that text is being read. If a quarter is large, that part of the file is heavy.
+
+**The scene people will send to each other.** The visitor writes a name on the vacant lot at the end of the file. Its bytes build a white house on the lit ground, the house stays, and the receipt gains a line.
+
+## Choices and reasons
+
+| Choice                                                                         | Reason                                                                                                                                                                   |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| The page downloads itself with `fetch(location.href)`                          | The numbers on screen are read from the file the visitor has, and not written by hand. Gzip on the host does not change them, because the browser unpacks the body first |
+| Hash addresses, `#/ru/docs`, `#/0x3A2F`                                        | A static host answers an unknown path with status 404. History addresses would work only through that error page. The hash is honest: one file, one real address         |
+| Bytes follow a Hilbert curve, 256 to a block                                   | Neighbours in the file stay neighbours in the city, so each part of the file is one solid quarter                                                                        |
+| One bit per pixel, 8×8 Bayer matrix                                            | Black and white only, and the threshold pattern stands still while the camera flies, unlike noise                                                                        |
+| Quarters are printed in negative by turns                                      | Two colours give depth when they swap at a border. A lit window on a dark wall also reads better than a dark window on a light one                                       |
+| Headlines are drawn from strokes in the file, small text is Helvetica or Arial | The own typeface costs 1,166 bytes and holds both alphabets. At 19 pixels a system grotesque is easier to read                                                           |
+| One slab per screen on a sixteen-column grid                                   | The city is built in sixteens, so the text is too                                                                                                                        |
+| No sound                                                                       | The city is made of paper and ink                                                                                                                                        |
+
+## Storyboard, desktop
+
+| Section                       | Camera                                                                                    | Print                            |
+| ----------------------------- | ----------------------------------------------------------------------------------------- | -------------------------------- |
+| Every byte is a house         | 16 units above the stylesheet, horizon in view, sun behind the pointer                    | Day                              |
+| You are standing in this text | On the pavement, looking up between two rows of the English text                          | Night                            |
+| Sixteen by sixteen            | Straight down on the plan                                                                 | Day                              |
+| Eight windows, one letter     | One house at full height, its neighbours bow; a line leads to the character in the source | Night in English, day in Russian |
+| Lights on means running       | Low banked turn over the script, streets lit by running functions                         | Night                            |
+| Downtown speaks Russian       | From the edge of the city, almost level with the ground: a silhouette of Cyrillic towers  | Day                              |
+| The receipt                   | Above a long avenue, flying along it; cars are set bits                                   | Night                            |
+| The usual page is 37 of these | Very high: 37 copies of the city, 2,412 kB                                                | Day                              |
+| There is still room           | A rooftop at the edge of the vacant lot, then the pavement in front of the new house      | Night                            |
+| Prices                        | A model of the visitor's own page weight, one city per 64 KiB                             | Day                              |
+| Docs                          | A low circle over the script, a plan, the avenue                                          | Night, day, night                |
+| Deploy                        | The far side of the lot                                                                   | Night                            |
+| 404                           | The plot 0x194, cleared in front of the visitor                                           | Night                            |
+
+## Storyboard, phone
+
+One screen, one thought. The slab takes the full width and stands low, the city takes the rest, and the subject of each camera moves up into the free half.
+
+1. The headline and the lede, houses filling the lower half.
+2. The street, seen through a wider lens because the screen is narrow.
+3. The plan above the slab.
+4. One tall house above the slab, without the source panel: there is no room for both. A tap on any house opens the panel.
+5. The receipt covers the avenue, the avenue runs out from under it.
+6. Prices: the plan of the page climbs while the thumb reaches the sliders, so the result of a drag is always visible.
+7. The vacant lot. The house grows right above the form.
+
+“Touch the city” gives the city to the fingers: one drags, two zoom, a tap opens a byte. Outside this mode scrolling is native.
+
+## Models
+
+None. The only model is the file.
