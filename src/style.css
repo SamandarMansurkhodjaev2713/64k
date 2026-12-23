@@ -26,7 +26,7 @@ body {
 }
 [hidden],
 .js main:not(.on),
-.js .flat,
+.flat,
 .js .w:not(.on) {
   display: none !important;
 }
@@ -102,6 +102,15 @@ a {
 
 main {
   overflow-x: clip;
+}
+/* Without the script both languages are read one after the other, with nothing that needs it. */
+html:not(.js) header button {
+  display: none;
+}
+html:not(.js) :is(header, section) {
+  position: static;
+  min-height: 0;
+  margin: 0;
 }
 header {
   position: fixed;
@@ -222,9 +231,12 @@ form > p {
 [id$='/'] .c {
   --n: 9;
 }
-.hint,
-.c a[href^='http'] {
+.hint {
   font-size: 16px;
+}
+.c a[href^='http'] {
+  display: inline-block;
+  padding: 10px 0;
 }
 .lede {
   font-size: 25px;
@@ -379,7 +391,7 @@ fieldset {
   padding: 0;
 }
 fieldset button {
-  display: block;
+  margin-right: 20px;
   min-height: 44px;
   padding: 0;
   border: 0;
@@ -532,7 +544,7 @@ dialog {
   grid-template-columns: 8ch auto 1fr;
   gap: 2ch;
   align-items: center;
-  min-height: 22px;
+  min-height: 24px;
   text-decoration: none;
   white-space: pre;
   overflow: hidden;
@@ -546,8 +558,6 @@ dialog {
 .dump a:focus-visible {
   background: #fff;
   color: #000;
-  outline: 0;
-  box-shadow: none;
 }
 .big svg {
   display: block;
@@ -560,9 +570,7 @@ dialog {
   border: 0;
   background: #fff;
   color: #000;
-  font:
-    19px 'Times New Roman',
-    serif;
+  font: inherit;
   cursor: pointer;
 }
 
@@ -571,8 +579,7 @@ dialog {
 }
 
 /* While the city is in hand the text steps aside. */
-.free main,
-.free footer {
+.free main {
   visibility: hidden;
 }
 .free #city {
@@ -598,6 +605,9 @@ dialog {
   section {
     padding-block: 72px 80px;
     margin-bottom: 80vh;
+  }
+  [id$='/pricing'] {
+    padding-bottom: 16px;
   }
   .c {
     width: 100% !important;

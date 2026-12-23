@@ -36,7 +36,7 @@ export function menu(): void {
       };
     });
   const n = innerWidth > 1340 ? 32 : 16;
-  const lines = Math.max(1, Math.floor(((innerHeight - 50) / chapters.length - 54) / 22));
+  const lines = Math.max(1, Math.floor(((innerHeight - 50) / chapters.length - 54) / 24));
   box.className = 'n';
   box.lang = site.lang;
   box.ariaLabel = $('.menu', site.root).textContent;
