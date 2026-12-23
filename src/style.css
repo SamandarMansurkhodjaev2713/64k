@@ -12,26 +12,19 @@ html {
   scrollbar-width: none;
   -webkit-text-size-adjust: 100%;
 }
-html::-webkit-scrollbar {
-  display: none;
-}
 body {
   margin: 0;
   font:
-    19px/1.36 'Helvetica Neue',
-    Helvetica,
+    19px/1.36 Helvetica,
     Arial,
     sans-serif;
   color: var(--ink);
 }
 [hidden],
+html:not(.nogl) .flat,
 .js main:not(.on),
-.flat,
 .js .w:not(.on) {
   display: none !important;
-}
-.nogl .flat {
-  display: block !important;
 }
 .n {
   --ink: #fff;
@@ -44,7 +37,7 @@ td,
 .src,
 .log,
 .dump {
-  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-family: ui-monospace, monospace;
   font-variant-numeric: tabular-nums;
 }
 #city,
@@ -57,6 +50,7 @@ dialog {
 }
 #city {
   image-rendering: pixelated;
+  object-fit: cover;
   z-index: -1;
 }
 #lead {
@@ -79,9 +73,24 @@ dialog {
   clip-path: inset(50%);
   white-space: nowrap;
 }
-::selection {
-  background: var(--ink);
-  color: var(--paper);
+/* The tag counts bytes while the page changes its language. */
+.tag {
+  position: absolute;
+  right: -3px;
+  bottom: 100%;
+  padding: 0 10px;
+  font:
+    700 16px/26px ui-monospace,
+    monospace;
+}
+/* While the bytes fall the words stand in the open sky, and the slab comes with the last house. */
+.c {
+  transition: 0.4s steps(5);
+  transition-property: background-color, border-color;
+}
+.in .c {
+  background: #fff0;
+  border-color: #0000;
 }
 :focus-visible {
   outline: 3px dashed var(--ink);
@@ -117,6 +126,13 @@ button {
 main {
   overflow-x: clip;
 }
+dd {
+  margin: 0;
+}
+.hint,
+.at {
+  font-size: 16px;
+}
 /* Without the script both languages are read one after the other, with nothing that needs it. */
 html:not(.js) header button {
   display: none;
@@ -135,6 +151,20 @@ header {
     max(var(--m), env(safe-area-inset-left));
   background: #fff;
   border-bottom: 3px solid #000;
+}
+/* The one colour. It marks what is alive because of the visitor, and nothing else.
+   Its place in the file is chosen too: these bytes stand in front of the first camera. */
+.tag,
+mark,
+.log .yes,
+.dump a:is(:hover, :focus-visible, [aria-current]) > :first-child {
+  background: #ff3dbe;
+  color: #000;
+}
+.go :is([href$='deploy'], [data-b$='d1']):is(:hover, :focus-visible) {
+  --ink: #ff3dbe;
+  background: var(--ink);
+  color: #000;
 }
 header a,
 header button,
@@ -168,9 +198,6 @@ header nav {
 }
 .touch {
   margin-left: auto;
-}
-.at {
-  font-size: 16px;
 }
 .js [aria-current] {
   text-decoration: 2px underline;
@@ -223,6 +250,7 @@ section:last-child {
   padding: 22px 24px 24px;
   background: var(--paper);
   border: 3px solid var(--ink);
+  position: relative;
 }
 .c > *,
 form > * {
@@ -239,9 +267,6 @@ form > p {
 }
 [id$='/'] .c {
   --n: 9;
-}
-.hint {
-  font-size: 16px;
 }
 .c a[href^='http'] {
   display: inline-block;
@@ -296,8 +321,6 @@ h2 svg {
   white-space: nowrap;
   font:
     15px ui-monospace,
-    Menlo,
-    Consolas,
     monospace;
 }
 .sky {
@@ -352,7 +375,6 @@ input[type='range'] {
   appearance: none;
   width: 100%;
   height: 44px;
-  cursor: ew-resize;
   background: linear-gradient(var(--ink) 0 0) 50%/100% 3px no-repeat var(--paper);
 }
 ::-webkit-slider-thumb {
@@ -459,9 +481,6 @@ dt {
 dt code {
   font-size: 18px;
 }
-dd {
-  margin: 0;
-}
 .log {
   margin-top: 20px;
   font-size: 17px;
@@ -475,10 +494,6 @@ dd {
 .log .no {
   padding-block: 12px;
   font-weight: 700;
-}
-.log .yes {
-  background: var(--ink);
-  color: var(--paper);
 }
 .log .no {
   border-top: 3px dashed;
@@ -525,8 +540,6 @@ form:has(+ .log:not([hidden])) > :not(.go),
   line-height: 21px;
 }
 .src mark {
-  background: #000;
-  color: #fff;
   outline: 3px solid #000;
 }
 
@@ -536,15 +549,29 @@ dialog {
   margin: 0;
   padding: 0;
   border: 0;
-  background: #000;
+  background: none;
   color: #fff;
   --ink: #fff;
   --paper: #000;
 }
 .dump {
+  display: flex;
+  flex-direction: column;
   min-height: 100%;
-  padding: 14px var(--m) 30px;
+  overflow: hidden;
   font-size: 15px;
+}
+.dump > * {
+  margin: 0;
+  padding: 0 var(--m);
+  background: #000;
+  transform-origin: top;
+}
+.dump p {
+  padding-block: 14px 8px;
+}
+.dump i {
+  flex: 1 0 30px;
 }
 .dump a {
   display: grid;
@@ -558,13 +585,15 @@ dialog {
 }
 .dump a.big {
   min-height: 0;
-  padding: 6px 0 3px;
+  padding-block: 6px 3px;
   grid-template-columns: 8ch 1fr;
 }
-.dump a:hover,
+.dump [aria-current] > :first-child::before {
+  content: '> ';
+}
 .dump a:focus-visible {
-  background: #fff;
-  color: #000;
+  outline-offset: -3px;
+  box-shadow: none;
 }
 .big svg {
   display: block;
@@ -572,25 +601,19 @@ dialog {
 }
 .big b {
   display: block;
-  font:
-    700 17px Helvetica,
-    Arial,
-    sans-serif;
+  font: 700 17px sans-serif;
 }
 .dump button {
   display: block;
-  margin: 0 0 8px auto;
+  margin-left: auto;
   padding: 0 14px;
   background: #fff;
   color: #000;
 }
 
-.w:has(main:not([data-p='']).on) .touch {
-  visibility: hidden;
-}
-
 /* While the city is in hand the text steps aside. */
-.free main {
+.free main,
+.w:has(main:not([data-p='']).on) .touch {
   visibility: hidden;
 }
 .free #city {

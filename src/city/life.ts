@@ -1,15 +1,26 @@
+import { clamp } from './camera.ts';
 import { B, encode, file, find } from './bytes.ts';
-import { MAX, spot } from './map.ts';
+import { LODGE, MAX, spot } from './map.ts';
 
 /** What the renderer sees. Four channels per plot: height, light, the byte itself, quarter. */
 export const plots = new Uint8Array(MAX * 4);
-/** Tallest roof in each of the 256 blocks, so a ray can cross a low block in one stride. */
-export const roofs = new Uint8Array(256);
+/**
+ * Two channels per block: its tallest roof, so a ray can cross a low block in one stride,
+ * and its own number in the file, which is the order of construction.
+ */
+export const roofs = new Uint8Array(512);
+for (let o = 0; o < MAX; o += 256) roofs[block(o) + 1] = o >> 8;
+/** Bytes of houses the visitor has opened or built. Their windows stay lit. */
+export const mine = new Uint8Array(MAX);
 
 const light = new Float32Array(MAX);
+/** Where a byte's block stands in `roofs`. */
+function block(o: number): number {
+  return (((spot[o] >> 12) << 4) | ((spot[o] >> 4) & 15)) * 2;
+}
 
 export const life = {
-  /** How far construction has gone, in bytes. */
+  /** How far construction has gone, in bytes. The shader drops them from here. */
   built: 0,
   /** Bytes under the pointer or under a focused button. */
   hot: [-1, -1] as [number, number],
@@ -22,6 +33,9 @@ export const life = {
   held: [-1, -1] as [number, number],
   dirty: true,
 };
+
+/** Past this byte even the last one has landed and stood up. */
+export const DONE = 2e5;
 
 /** Runs of buildings that are coming down and going up again. */
 const works: { a: number; b: number; t: number; rebuild: boolean }[] = [];
@@ -41,6 +55,13 @@ export function restore(): void {
   for (const w of works) if (!w.rebuild) Object.assign(w, { rebuild: true, t: DOWN });
 }
 
+/** Points at some bytes. Nothing is redrawn while the hand stays on the same house. */
+export function point(a = -1, b = a + 1): void {
+  if (life.hot[0] === a) return;
+  life.hot = a < 0 ? [-1, -1] : [a, b];
+  life.dirty = true;
+}
+
 /** Functions that ran since the last frame. Their own source text is their address in the file. */
 type Fn = (...args: never[]) => unknown;
 const running = new Map<Fn, { range: [number, number]; at: number }>();
@@ -58,6 +79,9 @@ export function ran(fn: Fn): void {
   if (len) r.at = (r.at + 7) % len;
 }
 
+/** The street of the function that has been running longest: the one that draws the city. */
+export const busiest = () => [...running.values()][0]?.range ?? [0, 0];
+
 export function shine(a: number, b: number, v = 1): void {
   for (let i = Math.max(0, a); i < b && i < MAX; i++) light[i] = Math.max(light[i], v);
   life.dirty = true;
@@ -65,8 +89,7 @@ export function shine(a: number, b: number, v = 1): void {
 
 export function settle(name: string): void {
   const bytes = encode(name).subarray(0, 32);
-  // The first wholly empty block, eighth street: the house stands alone in the middle of a lot.
-  life.lodge = { at: (Math.ceil(file.weight / 256) << 8) + 112, bytes, up: 0 };
+  life.lodge = { at: LODGE, bytes, up: 0 };
   life.dirty = true;
 }
 
@@ -79,8 +102,6 @@ function height(o: number): number {
   let v = B[o];
   if (o >= h.at && o < h.at + h.bytes.length)
     v = h.bytes[o - h.at] * ease(h.up * 1.6 - (o - h.at) / 48);
-  const g = (life.built - o) / 2600;
-  if (g < 1) v *= ease(g);
   for (const w of works)
     if (o >= w.a && o < w.b) {
       const k = (o - w.a) / (w.b - w.a);
@@ -103,7 +124,7 @@ export function live(dt: number): boolean {
   if (want) was = life.sel;
   const step = dt / 260;
   if (life.rise !== want) {
-    life.rise = Math.max(0, Math.min(1, life.rise + (want ? step : -step)));
+    life.rise = clamp(life.rise + (want ? step : -step));
     life.dirty = true;
   }
   if (life.lodge.up < 1 && life.lodge.bytes.length) {
@@ -120,25 +141,24 @@ export function live(dt: number): boolean {
   const moving = life.dirty;
   life.dirty = false;
   const fade = Math.exp(-dt / 420);
-  if (moving) roofs.fill(0);
+  if (moving) for (let i = 0; i < 512; i += 2) roofs[i] = 0;
   let q = 0;
   for (let o = 0; o < MAX; o++) {
+    // Dark houses that stand still, and that is most of them, are left alone.
+    if (!moving && !light[o]) continue;
     const i = spot[o] * 4;
-    light[o] *= fade;
+    light[o] = light[o] > 0.004 ? light[o] * fade : 0;
     const own = o >= life.lodge.at && o < life.lodge.at + life.lodge.bytes.length;
-    const on =
-      own ||
-      (o >= life.sel[0] && o < life.sel[1]) ||
-      (o >= life.hot[0] && o < life.hot[1]) ||
-      (o >= life.held[0] && o < life.held[1]);
+    const near = (o >= life.sel[0] && o < life.sel[1]) || (o >= life.hot[0] && o < life.hot[1]);
+    const on = own || near || (o >= life.held[0] && o < life.held[1]);
     plots[i + 1] = on ? 255 : light[o] * 255;
     if (!moving) continue;
     while (q < file.parts.length - 1 && o >= file.parts[q].b) q++;
     const v = height(o);
     plots[i] = v;
     plots[i + 2] = own ? life.lodge.bytes[o - life.lodge.at] : B[o];
-    plots[i + 3] = q | (own ? 128 : 0);
-    const b = ((spot[o] >> 12) << 4) | ((spot[o] >> 4) & 15);
+    plots[i + 3] = q | (own ? 128 : 0) | (own || near || mine[o] ? 64 : 0);
+    const b = block(o);
     if (v > roofs[b]) roofs[b] = v;
   }
   return moving;

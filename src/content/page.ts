@@ -24,9 +24,10 @@ export function page(t: Copy, lang: 'en' | 'ru'): string {
   const row = (...b: Button[]) => `<div class=go>${b.map(button).join('')}</div>`;
   const scene = (name: string, cls: string, inner: string) =>
     `<section id=${id(name)} class=${/ /.test(cls) ? `"${cls}"` : cls}><div class=c>${inner}</div></section>`;
-  const main = (name: string, inner: string) => `<main data-p="${name}">\n${inner}\n</main>`;
+  const main = (name: string, inner: string) =>
+    `<main data-p${name && '=' + name}>\n${inner}\n</main>`;
   const field = (name: string, label: string, attrs: string) =>
-    `<label for=${lang + name}>${label}</label><input id=${lang + name} name=${name} ${attrs} autocomplete=off aria-describedby=${lang + name}-e><p class=err id=${lang + name}-e role=alert>`;
+    `<label for=${lang + name}>${label}</label><input id=${lang + name} name=${name} ${attrs} autocomplete=off>`;
   const deploy = (n: string) => ({ id: n, text: t.top.a, href: link('deploy') });
 
   const names = Object.entries(t.receipt.names)
@@ -125,7 +126,7 @@ export function page(t: Copy, lang: 'en' | 'ru'): string {
     'n l',
     h(1, t.deploy.h) +
       p(t.deploy.p) +
-      `<form data-f=deploy novalidate>${field('repo', t.deploy.repo, 'placeholder=you/your-site autocapitalize=off spellcheck=false')}<fieldset aria-describedby=${lang}reg-e><legend>${t.deploy.regions}</legend>${t.deploy.r.map((r, i) => `<label class=k><input type=checkbox name=r${i < 2 ? ' checked' : ''}>${r}</label>`).join('')}<p class=err id=${lang}reg-e role=alert></fieldset><label class=k><input type=checkbox name=limit checked>${t.deploy.limit}</label>${row({ id: 'd1', text: t.deploy.go })}</form>
+      `<form data-f=deploy novalidate>${field('repo', t.deploy.repo, 'placeholder=you/your-site autocapitalize=off spellcheck=false')}<fieldset name=reg><legend>${t.deploy.regions}</legend>${t.deploy.r.map((r, i) => `<label class=k><input type=checkbox name=r${i < 2 ? ' checked' : ''}>${r}</label>`).join('')}</fieldset><label class=k><input type=checkbox name=limit checked>${t.deploy.limit}</label>${row({ id: 'd1', text: t.deploy.go })}</form>
 <div class=log role=log aria-label="${t.deploy.log}" hidden></div>`,
   );
 
@@ -147,7 +148,7 @@ export function page(t: Copy, lang: 'en' | 'ru'): string {
     .map(([k, v]) => `<a href=${link(k)}>${v}</a>`)
     .join(
       '',
-    )}</nav><button class=touch data-off="${t.release}" aria-pressed=false>${t.touch}</button><button class=at title="${t.where}">0x0000</button><a class=lang lang=${t.otherLang} href=${lang === 'ru' ? '#/' : '#/ru/'}>${t.other}</a><button class=menu aria-haspopup=dialog>${t.menu}</button></header>
+    )}</nav><button class=touch data-off="${t.release}" aria-pressed=false>${t.touch}</button><button class=at title="${t.where}">0x0000</button><a class=lang data-lang hreflang=${t.otherLang} lang=${t.otherLang} href=${lang === 'ru' ? '#/' : '#/ru/'}>${t.other}</a><button class=menu data-menu aria-haspopup=dialog aria-expanded=false>${t.menu}</button></header>
 ${main('', home)}
 ${main('pricing', pricing)}
 ${main('docs', docs)}

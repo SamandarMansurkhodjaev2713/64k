@@ -1,8 +1,8 @@
 import { site } from '../state.ts';
 import { part } from './bytes.ts';
-import type { Pose } from './camera.ts';
-import { life } from './life.ts';
-import { BLOCK, middle, place } from './map.ts';
+import { clamp, type Pose } from './camera.ts';
+import { busiest, life } from './life.ts';
+import { LODGE, SITE, BLOCK, middle, place } from './map.ts';
 
 const base: Pose = {
   x: 136,
@@ -21,12 +21,11 @@ const base: Pose = {
   v: 0.4,
 };
 
+const at = ([x, z]: [number, number]) => ({ x, z });
 const over = (name: string) => {
   const p = part(name);
-  const [x, z] = middle(p.a, p.b);
-  return { x, z };
+  return at(middle(p.a, p.b));
 };
-const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
 /** Bearing that looks at a point from the nearest edge of the city. */
 function fromEdge(x: number, z: number): number {
@@ -40,8 +39,8 @@ function fromEdge(x: number, z: number): number {
  */
 const views: Record<string, (w: number, ph: boolean) => Partial<Pose>> = {
   top: (w, ph) => ({
-    x: 46,
-    z: 40,
+    x: 79,
+    z: 74,
     yaw: 0.72 + w * 0.3,
     dist: ph ? 44 : 46,
     pitch: -0.34,
@@ -93,7 +92,7 @@ const views: Record<string, (w: number, ph: boolean) => Partial<Pose>> = {
     };
   },
   code: (w, ph) => ({
-    ...over('script'),
+    ...at(middle(...busiest())),
     dist: 27,
     yaw: 2.3 + w * 0.5,
     pitch: -0.62,
@@ -150,9 +149,7 @@ const views: Record<string, (w: number, ph: boolean) => Partial<Pose>> = {
   lot: (w, ph) => {
     const h = life.lodge;
     const own = h.bytes.length;
-    const [x, z] = place(
-      (Math.ceil(part('free').a / 256) << 8) + 112 + Math.min(own || 16, 16) / 2,
-    );
+    const [x, z] = place(LODGE + Math.min(own || 16, 16) / 2);
     return {
       x,
       z,
@@ -160,7 +157,7 @@ const views: Record<string, (w: number, ph: boolean) => Partial<Pose>> = {
       // The visitor's house is seen from the pavement, the empty lot from a rooftop. A phone
       // stands in front of it and steps back until the whole name fits.
       dist: own ? (ph ? 12 + own : 17) : ph ? 38 : 27,
-      yaw: own && ph ? 0.5 : 2 + w * 0.3,
+      yaw: w * 0.3 - 0.9,
       pitch: own ? -0.24 : -0.46,
       sx: ph ? 0 : 0.6,
       sy: ph ? (own ? 0.1 : 0.55) : 0,
@@ -201,14 +198,14 @@ const views: Record<string, (w: number, ph: boolean) => Partial<Pose>> = {
   byte: (w, ph) => ({ ...views.plan(w, ph), ...over('english') }),
   legend: (w, ph) => views.receipt(w, ph),
   deploy: (w, ph) => {
-    // The twelfth street of the first empty block: a repository builds its house there.
-    const [x, z] = place((Math.ceil(part('free').a / 256) << 8) + 184);
+    // A repository builds its house there.
+    const [x, z] = place(SITE + 8);
     return {
       x,
       z,
       y: 4,
       dist: ph ? 44 : 25,
-      yaw: 0.6 + w * 0.3,
+      yaw: w * 0.3 - 0.9,
       pitch: -0.26,
       sx: ph ? 0 : 0.6,
       sy: ph ? 0.7 : 0,
@@ -233,6 +230,17 @@ const views: Record<string, (w: number, ph: boolean) => Partial<Pose>> = {
   },
 };
 
+/** The way in: down an avenue between the first houses, with the bytes still falling. */
+export const gate = (): Pose => ({
+  ...view('top', 0),
+  x: 50.9,
+  y: 6,
+  z: 40,
+  dist: 46,
+  yaw: 0,
+  pitch: 0.1,
+});
+
 export function view(scene: string, w: number): Pose {
   const p = { ...base, ...views[scene](w, site.phone) };
   // A shift is counted in screen heights, so a narrow window would push the subject out of sight.
@@ -243,10 +251,15 @@ export function view(scene: string, w: number): Pose {
 /** Sections whose words stand on the right. */
 export const right = () => /plan|code|many|byte/.test(site.scene);
 
+/** A plain look down at the middle of the screen. */
+const level = { y: 0, roll: 0, sx: 0, sy: 0, cities: 1 };
+
 /** The view of one chosen byte, or of the city in the visitor's hands, laid over any section. */
 export function closer(p: Pose): Pose {
   const h = site.hand;
-  if (h) return { ...p, ...h, y: 0, pitch: -0.62, lens: 1.4, sx: 0, sy: 0, roll: 0, cities: 1 };
+  if (h) return { ...p, ...level, ...h, pitch: -0.62, lens: 1.4 };
+  // Behind the menu the camera climbs until the streets lie like the lines of a dump.
+  if (site.menu) return { ...p, ...level, dist: 90, yaw: 0, pitch: -1.55, lens: 1.5 };
   if (site.byte < 0) return p;
   const [x, z] = place(site.byte);
   return {

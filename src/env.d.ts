@@ -1,4 +1,2 @@
-declare module '*.frag' {
-  const source: string;
-  export default source;
-}
+/** The shader of the city, put before the script by the build. */
+declare const FRAG: string;

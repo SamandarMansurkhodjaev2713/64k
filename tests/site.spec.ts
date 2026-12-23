@@ -4,8 +4,6 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
 const LIMIT = 65536;
-/** The smallest stretch of empty land the final scene needs. */
-const RESERVE = 1024;
 const file = readFileSync(new URL('../dist/index.html', import.meta.url));
 const text = file.toString('utf8');
 const comma = (n: number) => n.toLocaleString('en-US');
@@ -27,7 +25,8 @@ const ready = (page: Page) => expect(page.locator('.on [data-b] small').first())
 
 test.describe('the file', () => {
   test('fits into 65,536 bytes and leaves room for a house', () => {
-    expect(file.length).toBeLessThanOrEqual(LIMIT - RESERVE);
+    // The visitor's house and the deployed one stand in the first wholly empty block.
+    expect(Math.ceil(file.length / 256) * 256 + 256).toBeLessThanOrEqual(LIMIT);
   });
 
   test('is one file: no libraries, fonts, pictures or styles from outside', () => {
@@ -40,9 +39,12 @@ test.describe('the file', () => {
     expect(text.slice(text.lastIndexOf('<script>') + 8)).not.toMatch(/<script[\s/>]/);
   });
 
-  test('is black and white', () => {
+  test('is black and white with one colour, and keeps it for what the visitor has touched', () => {
     const css = text.slice(text.indexOf('<style>'), text.indexOf('</style>'));
-    for (const c of css.match(/#[\da-f]{3,8}\b/gi) ?? []) expect(['#000', '#fff']).toContain(c);
+    for (const c of css.match(/#[\da-f]{3,8}\b/gi) ?? [])
+      expect(['#000', '#fff', '#fff0', '#0000', '#ff3dbe']).toContain(c);
+    // The house of the colour itself is lit on the first screen, so it stands in the first row, on the avenue.
+    expect(text.indexOf('#ff3dbe') >> 4).toBe(0xa0);
     expect(css).not.toMatch(/rgb|hsl|oklch/);
   });
 
@@ -287,7 +289,7 @@ test('without JavaScript both languages can be read', async ({ browser }) => {
   await c.close();
 });
 
-test('without WebGL the processor draws the city', async ({ page }) => {
+test('without WebGL the city is printed as a plan', async ({ page }) => {
   await page.addInitScript(() => {
     const get = HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string) {
@@ -333,6 +335,49 @@ test('reduced motion: the picture stands still', async ({ page }) => {
   const a = await page.screenshot();
   await page.waitForTimeout(600);
   expect((await page.screenshot()).equals(a)).toBe(true);
+});
+
+test('the first visit has a way in, and any key finishes it', async ({ page }) => {
+  await page.goto('./#/');
+  await expect(page.locator('html')).toHaveClass(/in/);
+  await expect(page.locator('.on main.on h1')).toBeInViewport();
+  await page.keyboard.press('Shift');
+  await expect(page.locator('html')).not.toHaveClass(/\bin\b/);
+  await page.reload();
+  await expect(page.locator('html')).not.toHaveClass(/\bin\b/);
+});
+
+test('the language changes in place: scroll, form and history stay', async ({ page }) => {
+  await page.goto('./#/lot');
+  await ready(page);
+  await page.evaluate(() => ((window as unknown as { same: boolean }).same = true));
+  await page.locator('#enname').fill('Ann');
+  await page.locator('.on [data-lang]').click();
+  await expect(page).toHaveURL(/#\/ru\/lot$/);
+  await expect(page.locator('#runame')).toHaveValue('Ann');
+  await expect(page.locator('#runame')).toBeInViewport();
+  await expect(page.locator('.on [data-lang]')).toBeFocused();
+  await expect(page.locator('.tag')).toContainText('→');
+  await expect(page.locator('[role=status][lang=ru]')).toHaveText('Русский');
+  await expect(page.locator('.on [data-b=rua5]')).toContainText('Построить дом');
+  await page.goBack();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(page.locator('#enname')).toBeInViewport();
+  await expect(page.locator('.on [data-b=ena5]')).toContainText('Build the house');
+  expect(await page.evaluate(() => (window as unknown as { same: boolean }).same)).toBe(true);
+});
+
+test('the menu can be turned back halfway and returns the focus', async ({ page }) => {
+  await page.goto('./#/');
+  await ready(page);
+  const button = page.locator('.on [data-menu]');
+  await button.click();
+  await expect(button).toHaveAttribute('aria-expanded', 'true');
+  await page.waitForTimeout(150);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('dialog')).toBeHidden();
+  await expect(button).toHaveAttribute('aria-expanded', 'false');
+  await expect(button).toBeFocused();
 });
 
 for (const path of ['', 'pricing', 'docs', 'deploy', '404'])

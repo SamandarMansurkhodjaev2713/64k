@@ -1,8 +1,24 @@
+import { site } from '../state.ts';
+
 export const $ = <T extends Element = HTMLElement>(q: string, root: ParentNode = document) =>
   root.querySelector(q) as T;
 export const $$ = <T extends Element = HTMLElement>(q: string, root: ParentNode = document) => [
   ...root.querySelectorAll<T>(q),
 ];
+
+/** The same inside the language that is on now. */
+export const here = <T extends Element = HTMLElement>(q: string) => $<T>(q, site.root);
+export const all = <T extends Element = HTMLElement>(q: string) => $$<T>(q, site.root);
+/** Moves the focus and leaves the page where it is. */
+export const land = (e: HTMLElement | null) => e?.focus({ preventScroll: true });
+
+export const html = document.documentElement;
+/** A new element with a class. */
+export function make<K extends keyof HTMLElementTagNameMap>(tag: K, name = '') {
+  const e = document.createElement(tag);
+  e.className = name;
+  return e;
+}
 
 type Events = WindowEventMap & DocumentEventMap & HTMLElementEventMap;
 export const on = <K extends keyof Events>(

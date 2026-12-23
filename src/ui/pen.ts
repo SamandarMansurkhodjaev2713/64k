@@ -3,9 +3,9 @@ import { GLYPHS } from './glyphs.ts';
 
 const LINE = 8.6;
 
-/** Draws a line of text with the site's own pen. `|` starts a new row. */
-export function pen(text: string, weight = 1.55): string {
-  ran(pen);
+/** The path of the site's own pen for some text, and its size. `|` starts a new row. */
+export function trace(text: string) {
+  ran(trace);
   let d = '';
   let width = 0;
   let y = 0;
@@ -33,10 +33,15 @@ export function pen(text: string, weight = 1.55): string {
     width = Math.max(width, x - 2.3);
     y += LINE;
   }
+  return { d, width, height: y - LINE + 6 + tail };
+}
+
+export function pen(text: string, weight = 1.55): string {
+  const { d, width, height } = trace(text);
   const w = width + weight;
-  const h = y - LINE + 6 + tail + weight;
+  const h = height + weight;
   const o = -weight / 2;
-  return `<svg class=p aria-hidden=true viewBox="${o} ${o} ${w.toFixed(2)} ${h.toFixed(2)}" style="--w:${w.toFixed(2)}"><path d="${d}" fill=none stroke=currentColor stroke-width=${weight} stroke-linecap=square stroke-miterlimit=3 /></svg>`;
+  return `<svg aria-hidden=true viewBox="${o} ${o} ${w.toFixed(2)} ${h.toFixed(2)}" style="--w:${w.toFixed(2)}"><path d="${d}" fill=none stroke=currentColor stroke-width=${weight} stroke-linecap=square stroke-miterlimit=3 /></svg>`;
 }
 
 /** The headline's own markup is the plan: <br> breaks a line, <wbr> breaks it only on a phone. */

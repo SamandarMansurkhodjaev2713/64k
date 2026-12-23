@@ -30,6 +30,10 @@ function hilbert(d: number): [number, number] {
   return [x, y];
 }
 
+/** Two streets of the very last block, which the file never reaches: the visitor's and the deploy's. */
+export const LODGE = 0xff70;
+export const SITE = 0xffb0;
+
 /** Byte offset to index in the 256 × 256 map texture, and back. */
 export const spot = new Uint16Array(MAX);
 export const byteAt = new Uint16Array(MAX);

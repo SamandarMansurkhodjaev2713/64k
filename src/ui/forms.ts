@@ -1,9 +1,9 @@
 import { B, encode, file, hex } from '../city/bytes.ts';
-import { clear, DOWN, life, ran, rebuild, restore, settle, shine, UP } from '../city/life.ts';
-import { MAX } from '../city/map.ts';
+import { clear, DOWN, life, mine, ran, rebuild, restore, settle, shine, UP } from '../city/life.ts';
+import { SITE, MAX } from '../city/map.ts';
 import { live, type Lang } from '../content/live.ts';
 import { loop, site } from '../state.ts';
-import { $, $$, memory } from './dom.ts';
+import { $, $$, all, here, land, make, memory } from './dom.ts';
 
 export const number = (n: number, digits = 0) =>
   n.toLocaleString(site.lang === 'ru' ? 'ru-RU' : 'en-US', {
@@ -11,24 +11,32 @@ export const number = (n: number, digits = 0) =>
     maximumFractionDigits: digits,
   });
 
+const field = (form: HTMLFormElement, name: string) => $<HTMLInputElement>(`[name=${name}]`, form);
+
 function complain(form: HTMLFormElement, name: string, text: string): boolean {
-  const input = form.elements.namedItem(name);
-  const err = $(`#${site.lang}${name}-e`, form);
-  err.textContent = text;
-  if (input instanceof HTMLInputElement) {
-    if (text) input.setAttribute('aria-invalid', 'true');
-    else input.removeAttribute('aria-invalid');
-    if (text) input.focus();
+  const input = field(form, name);
+  const id = site.lang + name + '-e';
+  let err = document.getElementById(id);
+  if (!err) {
+    // The line for complaints is written the first time there is something to complain about.
+    err = make('p', 'err');
+    err.id = id;
+    err.role = 'alert';
+    input[name === 'reg' ? 'append' : 'after'](err);
+    input.setAttribute('aria-describedby', id);
   }
+  err.textContent = text;
+  if (name !== 'reg') input.ariaInvalid = text ? 'true' : null;
+  if (text) input.focus();
   return !text;
 }
 
 /** First 10 GB free, then eight cents. The weight runs on a logarithm, from 1 kB to 10 MB. */
 export function price(): void {
   ran(price);
-  const f = $<HTMLFormElement>('[data-f=price]', site.root);
+  const f = here<HTMLFormElement>('[data-f=price]');
   const t = live[site.lang];
-  const get = (n: string) => +(f.elements.namedItem(n) as HTMLInputElement).value;
+  const get = (n: string) => +field(f, n).value;
   const kb = Math.max(1, Math.round(10 ** (get('w') / 25)));
   const visits = Math.round(10 ** (get('v') / 10) / 10) * 10;
   const mb = (kb * visits) / 1000;
@@ -45,8 +53,8 @@ export function price(): void {
     s: `${number(mb / 1000 ** unit, unit ? 1 : 0)} ${t.units[unit]}`,
     m: site.lang === 'ru' ? `${euro} €` : `€${euro}`,
   };
-  for (const e of $$('[data-o]', site.root)) e.textContent = out[e.dataset.o ?? ''];
-  $$('input', f).forEach((e, i) => e.setAttribute('aria-valuetext', i ? out.v : out.w));
+  for (const e of all('[data-o]')) e.textContent = out[e.dataset.o ?? ''];
+  $$('input', f).forEach((e, i) => (e.ariaValueText = i ? out.v : out.w));
   loop.wake();
 }
 
@@ -75,12 +83,12 @@ export function enter(name: string): void {
 /** Back from the line to the form. */
 export function unfold(b: HTMLElement): void {
   b.closest('section')?.classList.remove('done');
-  $('[name=name]', site.root).focus();
+  here('[name=name]').focus();
 }
 
 export function name(form: HTMLFormElement): void {
   ran(name);
-  const v = (form.elements.namedItem('name') as HTMLInputElement).value.trim();
+  const v = field(form, 'name').value.trim();
   if (!complain(form, 'name', v ? '' : live[site.lang].badName)) return;
   settle(v);
   if (site.calm) life.lodge.up = 1;
@@ -98,7 +106,7 @@ export function address(s: string): number {
 }
 
 export function byte(form: HTMLFormElement): number {
-  const n = address((form.elements.namedItem('byte') as HTMLInputElement).value);
+  const n = address(field(form, 'byte').value);
   complain(form, 'byte', n < 0 ? live[site.lang].badByte : '');
   return n;
 }
@@ -115,15 +123,15 @@ export async function deploy(form: HTMLFormElement): Promise<void> {
   const t = live[site.lang];
   const go = $<HTMLButtonElement>('[data-b]', form);
   const label = go.firstChild as Text;
-  const log = $('.log', site.root);
-  const field = form.elements.namedItem('repo') as HTMLInputElement;
+  const log = here('.log');
+  const input = field(form, 'repo');
   if (!log.hidden) {
     log.hidden = true;
     label.data = go.dataset.t ?? '';
-    field.focus();
+    input.focus();
     return;
   }
-  const repo = field.value.trim();
+  const repo = input.value.trim();
   const regions = $$<HTMLInputElement>('[name=r]:checked', form).map(
     (r) => r.parentElement?.textContent,
   );
@@ -137,8 +145,7 @@ export async function deploy(form: HTMLFormElement): Promise<void> {
   go.disabled = true;
   label.data = t.busy;
   const say = async (s: string, end = '') => {
-    const line = document.createElement('p');
-    line.className = end;
+    const line = make('p', end);
     line.textContent = s;
     log.append(line);
     line.scrollIntoView({ block: 'nearest' });
@@ -147,8 +154,7 @@ export async function deploy(form: HTMLFormElement): Promise<void> {
     loop.wake();
     await wait(650);
   };
-  // The twelfth street of the block where the visitor's house stands on the eighth.
-  const a = (Math.ceil(file.weight / 256) << 8) + 176;
+  const a = SITE;
   const bytes = encode(repo).subarray(0, 48);
   const z = a + bytes.length;
   B.fill(0, a, a + 48);
@@ -158,12 +164,14 @@ export async function deploy(form: HTMLFormElement): Promise<void> {
     B.set(bytes, a);
     rebuild(a, z, site.calm ? DOWN + UP : DOWN);
     life.held = [a, z];
+    mine.fill(1, a, z);
     await say(t.steps[1]);
     await say(t.steps[2]);
     if (repo.includes('heavy') && $<HTMLInputElement>('[name=limit]', form).checked) {
       clear(a, z);
       await say(t.over, 'no');
       B.fill(0, a, z);
+      mine.fill(0, a, z);
       restore();
     } else {
       for (const r of regions) await say(`${t.steps[3]} ${r}`);
@@ -172,5 +180,5 @@ export async function deploy(form: HTMLFormElement): Promise<void> {
   }
   go.disabled = false;
   label.data = t.again;
-  go.focus({ preventScroll: true });
+  land(go);
 }

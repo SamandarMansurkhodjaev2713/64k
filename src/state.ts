@@ -15,6 +15,26 @@ export const site = {
   hand: null as null | { x: number; z: number; dist: number; yaw: number },
   /** The byte the source panel is open on, or -1. */
   byte: -1,
+  /** The menu is open, and the city is seen as its own plan. */
+  menu: false,
+  /** Something covers the whole city: it is not drawn. */
+  still: false,
 };
 /** Asks the loop for a frame. Filled in by main. */
-export const loop = { wake: () => {} };
+export const loop = {
+  wake: () => {},
+  /** Short movements of the page. They share the city's one frame. */
+  acts: new Set<(now: number) => void>(),
+};
+/** Runs `step` from 0 to 1 over so many milliseconds. */
+export function play(ms: number, step: (t: number) => void): void {
+  let from = 0;
+  const act = (now: number) => {
+    from ||= now;
+    const t = Math.min(1, (now - from) / ms);
+    step(t);
+    if (t === 1) loop.acts.delete(act);
+  };
+  loop.acts.add(act);
+  loop.wake();
+}

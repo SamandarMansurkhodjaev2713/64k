@@ -10,8 +10,6 @@ export interface Hit {
 }
 
 const GAP = 0.13;
-/** One bit per quarter, in file order: set means it is printed in reverse. The shader has the same number. */
-export const PRINTED = 213;
 type V3 = readonly [number, number, number];
 
 /** The shader's walk over the grid, on the processor: for pointing, and for drawing without WebGL. */
@@ -30,7 +28,7 @@ export function walk(p: V3, d: V3, steps = 420): Hit {
     const bx = Math.floor(x / BLOCK);
     const bz = Math.floor(z / BLOCK);
     const inside = bx >= 0 && bz >= 0 && bx < 16 && bz < 16;
-    const top = inside ? (roofs[bz * 16 + bx] / 255) * TALL : 0;
+    const top = inside ? (roofs[(bz * 16 + bx) * 2] / 255) * TALL : 0;
     let s = exit(x, z, bx, bz, BLOCK) + 0.002;
     if (y > top && y + d[1] * s > top) {
       t += s;

@@ -24,6 +24,7 @@ export interface Pose {
   v: number;
 }
 
+export const clamp = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 export const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
 export function blend(a: Pose, b: Pose, t: number, hop = 0): Pose {
@@ -61,7 +62,7 @@ export function steer(p: Pose, dt: number, calm: boolean): void {
   const s = dt / 1000 || 1;
   const speed = Math.hypot(eye[0] - cam.eye[0], eye[2] - cam.eye[2]) / s;
   const lean = calm ? 0 : Math.atan((((p.yaw - old.yaw) / s) * speed) / GRAVITY);
-  cam.bank = mix(Math.max(-0.55, Math.min(0.55, lean)), cam.bank, Math.exp(-dt / 260));
+  cam.bank = mix(clamp(lean, -0.55, 0.55), cam.bank, Math.exp(-dt / 260));
   if (Math.abs(cam.bank) < 0.001) cam.bank = 0;
   cam.pose = p;
   cam.eye = eye;

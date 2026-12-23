@@ -1,14 +1,13 @@
 import { B, file, hex, tell } from '../city/bytes.ts';
-import { project } from '../city/camera.ts';
-import { life, plots, ran } from '../city/life.ts';
+import { clamp, project } from '../city/camera.ts';
+import { life, mine, plots, ran } from '../city/life.ts';
 import { MAX, place, spot, TALL } from '../city/map.ts';
 import { right } from '../city/scenes.ts';
 import { live } from '../content/live.ts';
 import { loop, site } from '../state.ts';
-import { $, on } from './dom.ts';
+import { $, html, land, make, on } from './dom.ts';
 
-const box = document.createElement('aside');
-box.className = 'src';
+const box = make('aside', 'src');
 box.hidden = true;
 box.innerHTML =
   '<div><p aria-live=polite></p><button>←</button><button>→</button><button></button></div><pre tabindex=0></pre>';
@@ -25,15 +24,16 @@ export function open(o: number, focus = false): void {
   next.ariaLabel = t.next;
   shut.textContent = t.close;
   box.lang = site.lang;
-  site.byte = Math.max(0, Math.min(MAX - 1, o));
+  site.byte = clamp(o, 0, MAX - 1);
   const i = tell(site.byte);
   life.sel = [i.a, i.z];
+  mine.fill(1, i.a, i.z);
   life.rise = Math.min(life.rise, 0.3);
   const what = i.empty ? t.free : (t.names[B[i.a]] ?? `“${i.char}”`);
   $('p', box).textContent = `${hex(site.byte)}  ${B[site.byte]}  ${what}`;
   if (box.hidden) back = document.activeElement as HTMLElement;
   box.hidden = false;
-  document.documentElement.classList.add('read');
+  html.classList.add('read');
   const pre = $('pre', box);
   pre.ariaLabel = t.source;
   pre.textContent = '';
@@ -45,24 +45,34 @@ export function open(o: number, focus = false): void {
       const line = r === i.row ? i.line : tell(file.lines[r] ?? MAX - 1).line;
       const cut = r < file.lines.length ? line.slice(from, from + width) : '';
       if (r === i.row) {
-        const mark = document.createElement('mark');
+        const mark = make('mark');
         mark.textContent = i.char === '\n' ? ' ' : i.char;
         pre.append(cut.slice(0, i.col - from), mark, cut.slice(i.col - from + i.char.length), '\n');
       } else pre.append(cut + '\n');
     }
   }
-  if (focus) pre.focus({ preventScroll: true });
+  if (focus) land(pre);
+  aim();
   loop.wake();
+}
+
+/** Where the marked character stands. It is measured once, not in every frame. */
+let end: [number, number] | null = null;
+export function aim(): void {
+  // The panel keeps to the side that the words leave free.
+  box.classList.toggle('l', right());
+  const m = box.hidden ? null : box.querySelector('mark')?.getBoundingClientRect();
+  end = m ? [m.left + m.width / 2, m.top] : null;
 }
 
 export function shut(refocus = false): void {
   life.sel = [-1, -1];
   if (box.hidden) return;
   box.hidden = true;
-  document.documentElement.classList.remove('read');
+  html.classList.remove('read');
   site.byte = -1;
   lead.innerHTML = '';
-  if (refocus) back?.focus({ preventScroll: true });
+  if (refocus) land(back);
   loop.wake();
 }
 
@@ -87,18 +97,13 @@ function step(d: number): void {
 
 /** The line from the roof to the marked character, redrawn with every frame of the city. */
 export function tether(): void {
-  const mark = box.hidden || site.byte < 0 ? null : box.querySelector('mark');
-  if (!mark) {
+  if (box.hidden || site.byte < 0 || !end) {
     if (lead.firstChild) lead.innerHTML = '';
     return;
   }
-  // The panel keeps to the side that the words leave free.
-  box.classList.toggle('l', right());
   const [x, z] = place(life.sel[0]);
   const p = project(x, (plots[spot[life.sel[0]] * 4] / 255) * TALL, z, innerWidth, innerHeight);
-  const m = mark.getBoundingClientRect();
-  const X = m.left + m.width / 2;
   if (!p) return;
-  const d = `M${p[0].toFixed(1)} ${p[1].toFixed(1)}V${Math.max(66, p[1] - 34).toFixed(1)}H${X.toFixed(1)}V${m.top.toFixed(1)}`;
+  const d = `M${p[0].toFixed(1)} ${p[1].toFixed(1)}V${Math.max(66, p[1] - 34).toFixed(1)}H${end[0].toFixed(1)}V${end[1].toFixed(1)}`;
   lead.innerHTML = `<path d="${d}"/><path d="${d}"/>`;
 }

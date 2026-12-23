@@ -1,25 +1,33 @@
 import { B, file, find, hex } from '../city/bytes.ts';
 import { ran } from '../city/life.ts';
 import { live } from '../content/live.ts';
-import { site } from '../state.ts';
-import { $, $$, on } from './dom.ts';
-import { pen, plan } from './pen.ts';
+import { loop, play, site } from '../state.ts';
+import { between } from './bits.ts';
+import { $, $$, all, here, land, make, on } from './dom.ts';
+import { pen, plan, trace } from './pen.ts';
 
-const box = document.createElement('dialog');
+const box = make('dialog', 'n');
 let lines: Animation[] = [];
+let goal: string | null = null;
 
-/** The dump is taken back line by line, from the last address to the first. */
+const expand = (yes: boolean) => (here('.menu').ariaExpanded = String((site.menu = yes)));
+
+/** The dump folds back line by line from wherever it is, and the camera comes down again. */
 async function close(to?: string | null): Promise<void> {
-  const back = lines;
-  // Whoever cannot wait and asks again gets the page at once.
-  lines = [];
-  for (const a of back) {
-    a.updatePlaybackRate(1.6);
+  goal = to ?? goal;
+  if (!site.menu) return;
+  expand(false);
+  site.still = false;
+  loop.wake();
+  for (const a of lines) {
+    a.updatePlaybackRate(1.7);
     a.reverse();
   }
-  await Promise.all(back.map((a) => a.finished));
+  await Promise.all(lines.map((a) => a.finished));
   box.close();
-  if (to) location.hash = to;
+  // Safari does not focus a button when it is clicked, so the dialog has nothing to give back.
+  if (goal) location.hash = goal;
+  else land(here('.menu'));
 }
 on(box, 'click', (e) => {
   const t = (e.target as Element).closest('a,button');
@@ -47,7 +55,7 @@ export function menu(): void {
   /** A narrow page writes every headline in two lines. */
   const two = innerWidth < 1100;
   const base = site.lang === 'ru' ? '#/ru/' : '#/';
-  const chapters = $$('main:not([data-p="404"]) section', site.root)
+  const chapters = all('main:not([data-p="404"]) section')
     .filter((s) => !/house|street|centre|plan|byte|legend/.test(s.id))
     .map((s) => {
       const h = $('h1,h2', s);
@@ -55,8 +63,8 @@ export function menu(): void {
       return {
         id: s.id,
         h: $('.v', h).textContent,
-        name: $(`nav a[href='#${s.id}']`, site.root)?.textContent,
-        ink: pen(plan(h, two ? '|' : ''), 1.4),
+        name: here(`nav a[href='#${s.id}']`)?.textContent,
+        rows: plan(h, two ? '|' : ''),
         at: find('<h', tag)?.[0] ?? 0,
       };
     });
@@ -66,27 +74,40 @@ export function menu(): void {
     Math.floor(((innerHeight - 180) / chapters.length - (two ? 85 : 54)) / 24),
   );
   // All headlines share one scale, set by the longest of them.
-  const widest = Math.max(...chapters.map((c) => parseFloat(c.ink.split('--w:')[1])));
-  box.className = 'n';
+  const widest = Math.max(...chapters.map((c) => trace(c.rows).width));
   box.lang = site.lang;
-  box.ariaLabel = $('.menu', site.root).textContent;
-  box.innerHTML = `<div class=dump style=--x:${widest};--h:${two ? 0.4 : 0.78}vh><button>${t.close}</button>${chapters
+  box.ariaLabel = here('.menu').textContent;
+  box.innerHTML = `<div class=dump style=--x:${widest};--h:${two ? 0.4 : 0.78}vh><p><button>${t.close}</button></p>${chapters
     .map(
       (c) =>
-        `<a class=big href="#${c.id}"><span>${hex(c.at)}</span><span>${c.name ? `<b>${c.name}</b>` : ''}<span class=v>${c.h}</span>${c.ink}</span></a>` +
+        `<a class=big data-h="${c.rows}" href="#${c.id}"${c.id.endsWith('/' + site.scene) || (site.scene === 'top' && /^\/(ru\/)?$/.test(c.id)) ? ' aria-current=true' : ''}><span>${hex(c.at)}</span><span>${c.name ? `<b>${c.name}</b>` : ''}<span class=v>${c.h}</span>${pen(c.rows, 1.4)}</span></a>` +
         Array.from({ length: Math.min(rows, 5) }, (_, i) => row(c.at + i * n, base, n)).join(''),
     )
-    .join('')}</div>`;
+    .join('')}<i></i></div>`;
   if (!box.isConnected) document.body.append(box);
   box.showModal();
-  const how = { duration: 170, fill: 'backwards', easing: 'steps(16)' } as const;
-  const all = site.calm ? [] : $$('a,button', box);
-  // Sixteen bytes to a line, sixteen steps to print it, and each address waits for the last.
-  lines = all.map((e, i) =>
-    e.animate({ clipPath: ['inset(0 100% 0 0)', 'inset(0)'] }, { ...how, delay: i * 7 }),
-  );
-  if (lines[0])
-    lines.push(
-      box.animate({ clipPath: ['inset(0 0 100%)', 'inset(0)'] }, { duration: all.length * 7 + 60 }),
-    );
+  expand(true);
+  goal = null;
+  // A line hangs on the one above it, like a sheet folded along every line, and falls open.
+  lines = site.calm
+    ? []
+    : $$('.dump > *', box).map((e, i) =>
+        e.animate(
+          { transform: ['perspective(900px) rotateX(-90deg)', 'perspective(900px) rotateX(0)'] },
+          { duration: 340, delay: i * 9, fill: 'backwards', easing: 'cubic-bezier(.2,.7,.2,1)' },
+        ),
+      );
+  loop.wake();
+  // Once the sheet covers the city there is nothing to draw behind it.
+  void Promise.all(lines.map((a) => a.finished)).then(() => (site.still = site.menu));
+  if (site.calm) return;
+  for (const e of $$('.big', box)) {
+    const o = parseInt(e.textContent, 16);
+    const to = e.dataset.h ?? '';
+    const cells = [...B.subarray(o, o + to.length)].map((b) => b.toString(16)).join('');
+    const read = () =>
+      play(420, (t) => $('path', e).setAttribute('d', trace(between(cells, to, t)).d));
+    on(e, 'pointerenter', read);
+    on(e, 'focus', read);
+  }
 }
