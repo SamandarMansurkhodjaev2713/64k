@@ -1,0 +1,256 @@
+import { site } from '../state.ts';
+import { part } from './bytes.ts';
+import type { Pose } from './camera.ts';
+import { life } from './life.ts';
+import { BLOCK, middle, place } from './map.ts';
+
+const base: Pose = {
+  x: 136,
+  y: 0,
+  z: 136,
+  dist: 100,
+  yaw: 0.8,
+  pitch: -0.4,
+  lens: 1.5,
+  roll: 0,
+  sx: 0,
+  sy: 0,
+  cities: 1,
+  night: 0,
+  u: 0.5,
+  v: 0.4,
+};
+
+const over = (name: string) => {
+  const p = part(name);
+  const [x, z] = middle(p.a, p.b);
+  return { x, z };
+};
+const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+
+/** Bearing that looks at a point from the nearest edge of the city. */
+function fromEdge(x: number, z: number): number {
+  const d = [x, 272 - x, z, 272 - z];
+  return [Math.PI / 2, -Math.PI / 2, 0, Math.PI][d.indexOf(Math.min(...d))];
+}
+
+/**
+ * One view for every section. `w` is the way through the section, so a long one can be a flight.
+ * The phone gets its own framing: the subject above or below the text, never beside it.
+ */
+const views: Record<string, (w: number, ph: boolean) => Partial<Pose>> = {
+  top: (w, ph) => ({
+    x: 46,
+    z: 40,
+    yaw: 0.72 + w * 0.3,
+    dist: ph ? 44 : 46,
+    pitch: -0.34,
+    lens: ph ? 1.1 : 1.35,
+    sy: ph ? -0.25 : -0.2,
+    u: 0.7,
+    v: 0.45,
+  }),
+  street: (w, ph) => {
+    const { x, z } = over(site.lang === 'ru' ? 'russian' : 'english');
+    const b = clamp(Math.floor(x / BLOCK), 0, 14);
+    return {
+      x: b * BLOCK + 16.5,
+      z: z + w * 6,
+      y: 0.55,
+      dist: 0.5,
+      yaw: 0,
+      pitch: 0.5,
+      lens: ph ? 0.75 : 0.8,
+      night: 1,
+      u: 0.2,
+      v: 0.6,
+    };
+  },
+  plan: (w, ph) => ({
+    ...over('styles'),
+    dist: ph ? 34 : 25,
+    yaw: 0.3 + w * 0.4,
+    pitch: -1.5,
+    sx: ph ? 0 : -0.5,
+    sy: ph ? 0.45 : 0,
+    u: 0.8,
+    v: 0.8,
+  }),
+  house: (w, ph) => {
+    const [x, z] = place(Math.max(0, life.sel[0]));
+    return {
+      x: x + 0.5,
+      z,
+      y: 7,
+      dist: ph ? 32 : 19,
+      yaw: 0.55 + w * 0.5,
+      pitch: -0.36,
+      sx: ph ? 0 : 0.3,
+      sy: ph ? 0.45 : 0.25,
+      night: site.lang === 'ru' ? 0 : 1,
+      u: -0.6,
+      v: 0.9,
+    };
+  },
+  code: (w, ph) => ({
+    ...over('script'),
+    dist: 27,
+    yaw: 2.3 + w * 0.5,
+    pitch: -0.62,
+    roll: 0.16,
+    sx: ph ? 0 : -0.35,
+    sy: ph ? 0.4 : 0.1,
+    night: 1,
+    u: -0.9,
+    v: 0.7,
+  }),
+  centre: (w, ph) => {
+    const { x, z } = over('russian');
+    return {
+      x,
+      z,
+      y: 9,
+      dist: ph ? 100 : 92,
+      yaw: fromEdge(x, z) + w * 0.2 - 0.1,
+      pitch: 0.066,
+      lens: ph ? 1.5 : 2.2,
+      sy: ph ? -0.5 : -0.45,
+      u: 0.3,
+      v: 0.5,
+    };
+  },
+  receipt: (w, ph) => ({
+    x: 7 * BLOCK + 16.5,
+    z: 20 + w * 210,
+    y: 0,
+    dist: 17,
+    yaw: 0,
+    pitch: -0.38,
+    lens: 1.1,
+    sx: ph ? 0 : 0.5,
+    sy: ph ? 0.4 : 0.1,
+    night: 1,
+    u: 0.9,
+    v: 0.6,
+  }),
+  many: (w, ph) => ({
+    x: 780,
+    z: 760,
+    dist: 1500,
+    yaw: 0.35 + w * 0.2,
+    pitch: -0.5,
+    lens: ph ? 1 : 1.5,
+    sx: ph ? 0 : -0.15,
+    sy: -0.35,
+    cities: 37,
+    u: -0.5,
+    v: 0.5,
+  }),
+  lot: (w, ph) => {
+    const h = life.house;
+    const own = h.bytes.length;
+    const [x, z] = place(
+      (Math.ceil(part('free').a / 256) << 8) + 112 + Math.min(own || 16, 16) / 2,
+    );
+    return {
+      x,
+      z,
+      y: own ? 4 : 1.5,
+      // The visitor's house is seen from the pavement, the empty lot from a rooftop.
+      dist: (own ? 14 : 27) * (ph ? 1.4 : 1),
+      yaw: 2 + w * 0.3,
+      pitch: own ? -0.24 : -0.46,
+      sx: ph ? 0 : 0.6,
+      sy: ph ? 0.55 : 0,
+      night: 1,
+      u: 0.8,
+      v: 0.62,
+    };
+  },
+  pricing: (_w, ph) => {
+    const n = site.cities;
+    const wide = 290 * Math.min(6, Math.ceil(n));
+    const deep = 290 * Math.ceil(n / 6);
+    return {
+      x: wide / 2,
+      z: deep / 2,
+      dist: Math.max(wide, deep) * (ph ? 2 : 1.35),
+      yaw: 0.35,
+      pitch: -0.85,
+      sx: ph ? 0 : 0.5,
+      sy: ph ? -0.1 : 0,
+      cities: Math.max(1, n),
+      u: 0.9,
+      v: 0.8,
+    };
+  },
+  docs: (w, ph) => ({
+    ...over('script'),
+    dist: 46,
+    yaw: -0.7 + w * 1.4,
+    pitch: -0.3,
+    sx: ph ? 0 : 0.35,
+    sy: -0.2,
+    night: 1,
+    u: 0.8,
+    v: 0.6,
+  }),
+  byte: (w, ph) => ({ ...views.plan(w, ph), ...over('english') }),
+  legend: (w, ph) => views.receipt(w, ph),
+  deploy: (w, ph) => {
+    const [x, z] = place(part('free').a + 200);
+    return {
+      x,
+      z,
+      dist: ph ? 46 : 34,
+      yaw: 1.2 + w * 0.3,
+      pitch: -0.26,
+      sx: ph ? 0 : 0.6,
+      sy: ph ? 0.4 : -0.15,
+      night: 1,
+      u: 0.6,
+      v: 0.6,
+    };
+  },
+  '404': (_w, ph) => {
+    const [x, z] = place(0x194);
+    return {
+      x: x + 2,
+      z,
+      dist: ph ? 34 : 27,
+      yaw: 0.5,
+      pitch: -0.75,
+      sy: ph ? -0.4 : -0.3,
+      night: 1,
+      u: 0.9,
+      v: 0.5,
+    };
+  },
+};
+
+export const view = (scene: string, w: number): Pose => ({
+  ...base,
+  ...views[scene](w, site.phone),
+});
+
+/** The view of one chosen byte, or of the city in the visitor's hands, laid over any section. */
+export function closer(p: Pose): Pose {
+  const h = site.hand;
+  if (h) return { ...p, ...h, y: 0, pitch: -0.62, lens: 1.4, sx: 0, sy: 0, roll: 0, cities: 1 };
+  if (site.byte < 0) return p;
+  const [x, z] = place(site.byte);
+  return {
+    ...p,
+    x,
+    z,
+    y: 7,
+    dist: 22,
+    pitch: -0.42,
+    lens: 1.5,
+    roll: 0,
+    // Beside the text, on whichever side of the screen is free.
+    sx: site.phone ? 0 : /plan|code|many|byte/.test(site.scene) ? -0.5 : 0.6,
+    sy: site.phone ? 0.3 : 0.25,
+    cities: 1,
+  };
+}
