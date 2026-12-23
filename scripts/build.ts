@@ -74,7 +74,7 @@ export async function make(): Promise<string> {
     legalComments: 'inline',
     // Our own property names, none of which the browser or a string knows.
     mangleProps:
-      /^(phone|calm|built|held|rise|approx|rebuild|parts|hand|page|root|scene|pose|bank|hot|sel|dirty|yaw|pitch|dist|lens|night|cities|lines|calls)$/,
+      /^(phone|calm|built|held|rise|approx|rebuild|parts|hand|page|root|scene|pose|bank|hot|sel|dirty|yaw|pitch|dist|lens|night|cities|lines|calls|badName|badRepo|badRegion|badByte|units|steps|offline|busy|names)$/,
     lineLimit: LINE,
     plugins: [shaders],
   });
@@ -91,8 +91,11 @@ export async function make(): Promise<string> {
 
   // The page states its own weight, and the statement has a weight too: repeat until it holds.
   let out = raw;
-  for (let i = 0, was = ''; out !== was; i++) {
-    if (i > 12) throw new Error('The page cannot agree with itself about its size');
+  // Near a round number there may be no answer: 999 bytes free takes less ink than 1,000.
+  // Then a space is added until there is one.
+  let pad = 0;
+  for (let i = 1, was = ''; out !== was; i++) {
+    if (i % 12 === 0) pad++;
     was = out;
     const parts = split(was, size(was), LIMIT);
     const cut = raw.indexOf('<!--=russian-->');
@@ -103,7 +106,11 @@ export async function make(): Promise<string> {
         return Number.isNaN(n) ? all : from ? hex(p?.a ?? 0) : n.toLocaleString(locale);
       });
     const end = raw.indexOf('<script>');
-    out = fill(raw.slice(0, cut), 'en-US') + fill(raw.slice(cut, end), 'ru-RU') + raw.slice(end);
+    out =
+      fill(raw.slice(0, cut), 'en-US') +
+      fill(raw.slice(cut, end), 'ru-RU') +
+      ' '.repeat(pad) +
+      raw.slice(end);
   }
   return out;
 }

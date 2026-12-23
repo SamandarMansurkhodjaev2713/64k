@@ -22,7 +22,7 @@ Six rounds on fresh frames. The last column says how the fix was checked.
 | 5     | In the same mode the city stayed at 224 pixels across                                        | Coarse only while flying, full resolution 200 ms after the camera rests                        | 40 frames per second in flight, up from 30        |
 | 5     | Phone, prices: the plan was hidden behind the sliders that change it                         | The plan climbs as the page scrolls                                                            | Frames at three scroll positions                  |
 | 6     | Without JavaScript the Russian header covered the English one, and dead buttons were visible | Headers stand in the flow, buttons that need the script are hidden                             | Full-page frame with scripts off                  |
-| 6     | The source link on a phone was 21 px high                                                    | 44 px                                                                                          | Not measured again yet                            |
+| 6     | On a phone the source link was 21 px high and the receipt links 24 px                        | 44 px each                                                                                     | Heights measured on nine pages at 390×844         |
 
 ## Still weak
 

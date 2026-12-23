@@ -6,7 +6,6 @@ const en = {
   prev: 'Previous byte',
   next: 'Next byte',
   source: 'Source of this page. Arrow keys walk from byte to byte.',
-  approx: 'about',
   b: ' B',
   units: ['MB', 'GB', 'TB'],
   badName: 'Write at least one letter.',
@@ -19,7 +18,6 @@ const en = {
   offline: 'No answer from the repository. Nothing has changed, try again.',
   busy: 'Deploying',
   done: 'Deployed. In the real thing its address would be here.',
-  see: 'Look at them',
 };
 type Live = typeof en;
 const ru: Live = {
@@ -29,7 +27,6 @@ const ru: Live = {
   prev: 'Предыдущий байт',
   next: 'Следующий байт',
   source: 'Исходник страницы. Стрелки ведут от байта к байту.',
-  approx: 'около',
   b: ' Б',
   units: ['МБ', 'ГБ', 'ТБ'],
   badName: 'Нужна хотя бы одна буква.',
@@ -42,7 +39,6 @@ const ru: Live = {
   offline: 'Репозиторий не ответил. Ничего не изменилось, попробуйте ещё раз.',
   busy: 'Деплоим',
   done: 'Готово. В настоящем сервисе здесь был бы адрес сайта.',
-  see: 'Посмотреть на них',
 };
 export const live = { en, ru };
 export type Lang = keyof typeof live;

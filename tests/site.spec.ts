@@ -43,6 +43,12 @@ test.describe('the file', () => {
 
   test('keeps byte 0x194 empty', () => expect(file[0x194]).toBe(32));
 
+  test('states its own size and the size of its free land', () => {
+    for (const locale of ['en-US', 'ru-RU'])
+      for (const n of [file.length, LIMIT - file.length])
+        expect(text).toContain(n.toLocaleString(locale));
+  });
+
   test('is served byte for byte the same as its 404 page', () => {
     expect(readFileSync(new URL('../dist/404.html', import.meta.url)).equals(file)).toBe(true);
   });

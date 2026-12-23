@@ -632,6 +632,12 @@ dialog {
     right: 16px;
     bottom: max(18px, env(safe-area-inset-bottom));
   }
+  tbody a {
+    min-height: 44px;
+  }
+  tbody td {
+    padding-block: 0;
+  }
   .c + .c {
     margin-top: 46svh;
     border-top: 3px solid;
