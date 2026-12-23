@@ -3,6 +3,7 @@
   --paper: #fff;
   --g: 6.25vw;
   --m: calc(var(--g) / 2);
+  --a: #ff4ac4;
   background: #fff;
 }
 * {
@@ -15,7 +16,7 @@ html {
 body {
   margin: 0;
   font:
-    19px/1.36 Helvetica,
+    21px/1.36 Helvetica,
     Arial,
     sans-serif;
   color: var(--ink);
@@ -37,7 +38,7 @@ td,
 .src,
 .log,
 .dump {
-  font-family: ui-monospace, monospace;
+  font-family: Menlo, Consolas, monospace;
   font-variant-numeric: tabular-nums;
 }
 #city,
@@ -57,11 +58,13 @@ dialog {
   pointer-events: none;
   z-index: 3;
   fill: none;
-  stroke: #000;
   stroke-width: 2;
 }
+#lead path:last-child {
+  stroke: var(--a);
+}
 #lead path:first-child {
-  stroke: #fff;
+  stroke: #000;
   stroke-width: 6;
 }
 .v,
@@ -80,17 +83,27 @@ dialog {
   bottom: 100%;
   padding: 0 10px;
   font:
-    700 16px/26px ui-monospace,
+    700 17px/26px Menlo,
+    Consolas,
     monospace;
 }
-/* While the bytes fall the words stand in the open sky, and the slab comes with the last house. */
-.c {
-  transition: 0.4s steps(5);
-  transition-property: background-color, border-color;
+/* On the first visit the slab with the words is the last house to land. */
+@keyframes land {
+  0% {
+    transform: translateY(-120vh);
+  }
+  65% {
+    transform: none;
+  }
+  80% {
+    transform: translateY(-14px);
+  }
 }
-.in .c {
-  background: #fff0;
-  border-color: #0000;
+.in [id$='/'] .c {
+  animation: land 0.5s 0.8s ease-in both;
+}
+::backdrop {
+  background: none;
 }
 :focus-visible {
   outline: 3px dashed var(--ink);
@@ -131,7 +144,7 @@ dd {
 }
 .hint,
 .at {
-  font-size: 16px;
+  font-size: 18px;
 }
 /* Without the script both languages are read one after the other, with nothing that needs it. */
 html:not(.js) header button {
@@ -152,18 +165,20 @@ header {
   background: #fff;
   border-bottom: 3px solid #000;
 }
-/* The one colour. It marks what is alive because of the visitor, and nothing else.
-   Its place in the file is chosen too: these bytes stand in front of the first camera. */
+/* The one colour. It marks what the visitor touches, has chosen or has left behind, and
+   nothing else. Black on it reads at 7 to 1. */
 .tag,
 mark,
+::selection,
+.own,
 .log .yes,
-.dump a:is(:hover, :focus-visible, [aria-current]) > :first-child {
-  background: #ff3dbe;
-  color: #000;
-}
-.go :is([href$='deploy'], [data-b$='d1']):is(:hover, :focus-visible) {
-  --ink: #ff3dbe;
-  background: var(--ink);
+header [aria-current],
+tr:has(a:hover, a:focus-visible),
+.dump a:is(:hover, :focus-visible, [aria-current]) > :first-child,
+:is(a, button):not(.dump a, :disabled):is(:active, :focus-visible, :hover:not(.tap *)) {
+  --ink: var(--a);
+  border-color: var(--a);
+  background: var(--a);
   color: #000;
 }
 header a,
@@ -175,15 +190,9 @@ header button,
   padding: 0 14px;
   background: #fff;
   color: #000;
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 700;
   text-decoration: none;
-}
-header a:hover,
-header button:hover,
-.src button:hover {
-  background: #000;
-  color: #fff;
 }
 header nav {
   display: flex;
@@ -199,8 +208,13 @@ header nav {
 .touch {
   margin-left: auto;
 }
-.js [aria-current] {
-  text-decoration: 2px underline;
+/* The houses at this address are lit in the same colour. */
+.at::before {
+  content: '';
+  width: 12px;
+  height: 12px;
+  margin-right: 8px;
+  background: var(--a);
 }
 
 .skip:focus {
@@ -216,7 +230,7 @@ section {
   min-height: 100svh;
   display: flex;
   padding: 76px var(--m) var(--m);
-  margin-bottom: 70vh;
+  margin-bottom: 20vh;
   align-items: flex-end;
   pointer-events: none;
 }
@@ -273,7 +287,7 @@ form > p {
   padding: 10px 0;
 }
 .lede {
-  font-size: 25px;
+  font-size: 27px;
   font-weight: 700;
   line-height: 1.24;
 }
@@ -289,6 +303,7 @@ h2 {
 h1 svg,
 h2 svg {
   display: block;
+  overflow: visible;
   width: min(100%, var(--w) * min(1.2vw, 2.2vh));
 }
 
@@ -320,7 +335,8 @@ h2 svg {
 .go small {
   white-space: nowrap;
   font:
-    15px ui-monospace,
+    16px Menlo,
+    Consolas,
     monospace;
 }
 .sky {
@@ -331,10 +347,12 @@ h2 svg {
   height: 26px;
   fill: var(--ink);
   background: var(--paper);
+  transform-origin: bottom;
+  transition: transform 0.16s steps(4);
 }
 .go :hover > .sky,
 .go :focus-visible > .sky {
-  height: 34px;
+  transform: scaleY(1.4);
 }
 .go :active {
   transform: translateY(3px);
@@ -381,7 +399,7 @@ input[type='range'] {
   appearance: none;
   width: 26px;
   height: 40px;
-  background: var(--ink);
+  background: var(--a);
   border: 3px solid var(--paper);
   outline: 3px solid var(--ink);
 }
@@ -389,7 +407,7 @@ input[type='range'] {
   width: 20px;
   height: 34px;
   border-radius: 0;
-  background: var(--ink);
+  background: var(--a);
 }
 input[type='checkbox'] {
   appearance: none;
@@ -400,7 +418,7 @@ input[type='checkbox'] {
   border: 3px solid var(--ink);
 }
 :checked {
-  background: conic-gradient(var(--ink) 0 0) 50%/14px 14px no-repeat;
+  background: conic-gradient(var(--a) 0 0) 50%/16px 16px no-repeat;
 }
 .k {
   margin: 0 !important;
@@ -451,7 +469,7 @@ th {
   padding: 4px 12px 4px 0;
 }
 td {
-  font-size: 16px;
+  font-size: 18px;
   white-space: nowrap;
 }
 td:last-child,
@@ -462,10 +480,6 @@ thead th:last-child {
 tbody a {
   display: inline-flex;
   align-items: center;
-}
-tr:has(a:hover, a:focus-visible) {
-  background: var(--ink);
-  color: var(--paper);
 }
 tfoot tr:first-child > *,
 thead th {
@@ -478,12 +492,9 @@ dt {
   margin-top: 12px;
   font-weight: 700;
 }
-dt code {
-  font-size: 18px;
-}
 .log {
   margin-top: 20px;
-  font-size: 17px;
+  font-size: 18px;
   border: 3px solid;
 }
 .log p {
@@ -513,7 +524,7 @@ form:has(+ .log:not([hidden])) > :not(.go),
   background: #fff;
   color: #000;
   border: 3px solid #000;
-  font-size: 15px;
+  font-size: 16px;
 }
 .l.src {
   right: auto;
@@ -559,7 +570,7 @@ dialog {
   flex-direction: column;
   min-height: 100%;
   overflow: hidden;
-  font-size: 15px;
+  font-size: 16px;
 }
 .dump > * {
   margin: 0;
@@ -638,7 +649,7 @@ dialog {
   }
   section {
     padding-block: 72px 80px;
-    margin-bottom: 55vh;
+    margin-bottom: 14vh;
   }
   [id$='/pricing'] {
     padding-bottom: 16px;
@@ -648,7 +659,7 @@ dialog {
     padding: 16px;
   }
   .lede {
-    font-size: 21px;
+    font-size: 22px;
   }
   h1 svg,
   h2 svg {
@@ -704,7 +715,7 @@ dialog {
     padding-bottom: env(safe-area-inset-bottom);
   }
   .dump {
-    font-size: 13px;
+    font-size: 14px;
   }
   .dump a {
     grid-template-columns: 7ch 1fr;

@@ -2,11 +2,12 @@ import { B, encode, file, hex } from '../city/bytes.ts';
 import { clear, DOWN, life, mine, ran, rebuild, restore, settle, shine, UP } from '../city/life.ts';
 import { SITE, MAX } from '../city/map.ts';
 import { live, type Lang } from '../content/live.ts';
-import { loop, site } from '../state.ts';
+import { loop, ru, site } from '../state.ts';
+import { raze } from './buttons.ts';
 import { $, $$, all, here, land, make, memory } from './dom.ts';
 
 export const number = (n: number, digits = 0) =>
-  n.toLocaleString(site.lang === 'ru' ? 'ru-RU' : 'en-US', {
+  n.toLocaleString(ru() ? 'ru-RU' : 'en-US', {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
   });
@@ -47,11 +48,11 @@ export function price(): void {
   life.held = site.cities < 1 ? [0, kb * 1000] : [-1, -1];
   life.dirty = true;
   const out: Record<string, string> = {
-    w: `${number(kb)} ${site.lang === 'ru' ? 'кБ' : 'kB'}`,
+    w: `${number(kb)} ${ru() ? 'кБ' : 'kB'}`,
     v: number(visits),
     c: number(site.cities, 1),
     s: `${number(mb / 1000 ** unit, unit ? 1 : 0)} ${t.units[unit]}`,
-    m: site.lang === 'ru' ? `${euro} €` : `€${euro}`,
+    m: ru() ? `${euro} €` : `€${euro}`,
   };
   for (const e of all('[data-o]')) e.textContent = out[e.dataset.o ?? ''];
   $$('input', f).forEach((e, i) => (e.ariaValueText = i ? out.v : out.w));
@@ -149,6 +150,8 @@ export async function deploy(form: HTMLFormElement): Promise<void> {
     line.textContent = s;
     log.append(line);
     line.scrollIntoView({ block: 'nearest' });
+    // A waiting button is at work: its own houses go up again with every step.
+    if (!site.calm) raze(go);
     // The city works too: each step sweeps light over another stretch of the script.
     shine(Math.random() * file.weight, file.weight, 0.9);
     loop.wake();

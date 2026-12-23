@@ -19,7 +19,7 @@ export const en = {
     p: '64K hosts small sites and counts what they weigh. This one is {size} bytes, and you are looking at all of them.',
     a: 'Deploy a repo',
     b: 'See prices',
-    hint: 'The sun follows your hand. A house you open keeps its lights on.',
+    hint: 'Windows light up under your hand. Open a house and they stay lit.',
     flat: 'No WebGL here, so this is the plan of the city: one dot for one byte.',
   },
   street: {
@@ -112,7 +112,7 @@ export const en = {
     legend: [
       ['Height', 'The value of the byte, from 0 to 255.'],
       ['White or black quarter', 'Neighbouring parts of the file are printed in reverse.'],
-      ['Pink windows', 'Houses you have opened.'],
+      ['Pink', 'What you touch, choose or build.'],
       ['Cars', 'Set bits. They drive in the order they stand in the file.'],
     ],
     a: 'Deploy a repo',

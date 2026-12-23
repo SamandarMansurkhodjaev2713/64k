@@ -3,7 +3,7 @@ import { clamp } from '../city/camera.ts';
 import { point, ran, rebuild } from '../city/life.ts';
 import { live } from '../content/live.ts';
 import { loop, play, site } from '../state.ts';
-import { $$, on } from './dom.ts';
+import { $$, on, mute } from './dom.ts';
 
 /** Skyline of a run of bytes. `down` flattens it from the left, as the city does. */
 function skyline(a: number, b: number, t = 1): string {
@@ -17,7 +17,7 @@ function skyline(a: number, b: number, t = 1): string {
   return d + 'V32Z';
 }
 
-export const own = (b: Element) => element(`data-b=${(b as HTMLElement).dataset.b}`);
+const own = (b: Element) => element(`data-b=${(b as HTMLElement).dataset.b}`);
 
 /** Gives every button the skyline and the weight of its own bytes. */
 export function dress(root: ParentNode): void {
@@ -41,14 +41,14 @@ export function dress(root: ParentNode): void {
       raze(b, r);
       // A hand sees the houses fall before the page changes. A key press goes at once.
       if (!to || !e.detail || e.metaKey || e.ctrlKey || e.shiftKey) return;
-      e.preventDefault();
+      mute(e);
       setTimeout(() => (location.hash = to), 230);
     });
   }
 }
 
 /** The press: the button's own houses come down, here and in the city, and go up again. */
-function raze(b: Element, r: [number, number]): void {
+export function raze(b: Element, r = own(b) as [number, number]): void {
   rebuild(...r);
   const path = b.querySelector('path') as SVGPathElement;
   play(680, (t) => path.setAttribute('d', skyline(r[0], r[1], t)));

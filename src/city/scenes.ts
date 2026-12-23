@@ -1,4 +1,4 @@
-import { site } from '../state.ts';
+import { ru, site } from '../state.ts';
 import { part } from './bytes.ts';
 import { clamp, type Pose } from './camera.ts';
 import { busiest, life } from './life.ts';
@@ -33,6 +33,13 @@ function fromEdge(x: number, z: number): number {
   return [Math.PI / 2, -Math.PI / 2, 0, Math.PI][d.indexOf(Math.min(...d))];
 }
 
+/** The block that the plan is about: 256 bytes out of the middle of the stylesheet. */
+export function block(): [number, number] {
+  const p = part('styles');
+  const a = ((p.a + p.b) >> 1) & -256;
+  return [a, a + 256];
+}
+
 /**
  * One view for every section. `w` is the way through the section, so a long one can be a flight.
  * The phone gets its own framing: the subject above or below the text, never beside it.
@@ -42,15 +49,18 @@ const views: Record<string, (w: number, ph: boolean) => Partial<Pose>> = {
     x: 79,
     z: 74,
     yaw: 0.72 + w * 0.3,
-    dist: ph ? 44 : 46,
+    dist: ph ? 26 : 30,
     pitch: -0.34,
     lens: ph ? 1.1 : 1.35,
-    sy: ph ? -0.25 : -0.2,
-    u: 0.7,
+    // The house that is looked at stands in the part of the screen the words leave free.
+    sx: ph ? 0 : 0.55,
+    sy: ph ? -0.7 : -0.42,
+    // On a phone the words would cut the sun in two, so it stands outside.
+    u: ph ? 2.5 : 0.7,
     v: 0.45,
   }),
   street: (w, ph) => {
-    const { x, z } = over(site.lang === 'ru' ? 'russian' : 'english');
+    const { x, z } = over(ru() ? 'russian' : 'english');
     const b = clamp(Math.floor(x / BLOCK), 0, 14);
     return {
       x: b * BLOCK + 16.5,
@@ -66,12 +76,12 @@ const views: Record<string, (w: number, ph: boolean) => Partial<Pose>> = {
     };
   },
   plan: (w, ph) => ({
-    ...over('styles'),
-    dist: ph ? 34 : 25,
+    ...at(middle(...block())),
+    dist: ph ? 34 : 28,
     yaw: 0.3 + w * 0.4,
     pitch: -1.5,
     sx: ph ? 0 : -0.5,
-    sy: ph ? 0.45 : 0,
+    sy: ph ? 0.45 : -0.1,
     u: 0.8,
     v: 0.8,
   }),
@@ -86,7 +96,7 @@ const views: Record<string, (w: number, ph: boolean) => Partial<Pose>> = {
       pitch: -0.36,
       sx: ph ? 0 : 0.3,
       sy: ph ? 0.32 : 0.25,
-      night: site.lang === 'ru' ? 0 : 1,
+      night: ru() ? 0 : 1,
       u: -0.6,
       v: 0.9,
     };
@@ -134,16 +144,17 @@ const views: Record<string, (w: number, ph: boolean) => Partial<Pose>> = {
     v: 0.6,
   }),
   many: (w, ph) => ({
-    // From the houses of the first city the camera climbs until it sees the other thirty-six.
-    x: 340 * w * w,
-    z: 340 * w * w + 20,
-    dist: 55 * 9 ** w,
-    yaw: 0.6 + w * 0.2,
-    pitch: -0.1 - w * 0.2,
+    // The camera climbs away from the first city until it sees the other thirty-six.
+    x: 1500 * w * w,
+    z: 1700 * w * w,
+    dist: 60 * 250 ** w,
+    yaw: 0.5 + w * 0.3,
+    pitch: -0.2 - w * 0.7,
     lens: ph ? 1 : 1.3,
-    sy: ph ? -0.1 : 0,
+    sx: ph ? 0 : -0.55,
+    sy: ph ? -0.4 : -0.1,
     cities: 37,
-    u: -0.5,
+    u: -3,
     v: 0.5,
   }),
   lot: (w, ph) => {
@@ -156,14 +167,15 @@ const views: Record<string, (w: number, ph: boolean) => Partial<Pose>> = {
       y: own ? 4 : 1.5,
       // The visitor's house is seen from the pavement, the empty lot from a rooftop. A phone
       // stands in front of it and steps back until the whole name fits.
-      dist: own ? (ph ? 12 + own : 17) : ph ? 38 : 27,
+      dist: own ? (ph ? 12 + own : 17) : ph ? 32 : 27,
       yaw: w * 0.3 - 0.9,
       pitch: own ? -0.24 : -0.46,
       sx: ph ? 0 : 0.6,
-      sy: ph ? (own ? 0.1 : 0.55) : 0,
+      sy: ph ? (own ? 0.1 : 0.82) : 0,
       night: 1,
       u: 0.8,
-      v: 0.62,
+      // High enough for the light to come over the roofs of the city and reach the ground.
+      v: ph ? 2.7 : 1.9,
     };
   },
   pricing: (w, ph) => {
@@ -211,7 +223,7 @@ const views: Record<string, (w: number, ph: boolean) => Partial<Pose>> = {
       sy: ph ? 0.7 : 0,
       night: 1,
       u: 0.6,
-      v: 0.6,
+      v: 1.7,
     };
   },
   '404': (_w, ph) => {

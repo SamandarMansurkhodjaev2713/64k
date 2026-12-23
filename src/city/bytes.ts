@@ -1,7 +1,8 @@
 import { MAX } from './map.ts';
-import { split, type Part } from './parts.ts';
+import { encode, split, type Part } from './parts.ts';
 
 export { hex } from './bytes-format.ts';
+export { encode };
 
 /** The page's own bytes, zeros after the last one. */
 export const B = new Uint8Array(MAX);
@@ -15,10 +16,7 @@ export const file = {
   approx: false,
 };
 
-const enc = new TextEncoder();
 const dec = new TextDecoder();
-
-export const encode = (s: string) => enc.encode(s);
 
 /**
  * The response body is already unpacked, so gzip on the host does not change a single number.
@@ -40,7 +38,7 @@ export async function read(arrived: () => void): Promise<void> {
   } catch {
     // The browser quotes every attribute, and the file does not: without this no element is found.
     // The tag's name is cut short, or the page's own script would never end: see HTML, "double escaped".
-    const own = enc.encode(
+    const own = encode(
       '<!doctype html>' +
         document.documentElement.outerHTML.replace(/^[^]*<scrip/, (m) =>
           m.replace(/="([^\s"]+)"/g, '=$1'),
@@ -59,14 +57,14 @@ export async function read(arrived: () => void): Promise<void> {
 export const part = (name: string): Part =>
   file.parts.find((p) => p.name === name) ?? { name, a: 0, b: 0 };
 
-const bytesBefore = (i: number) => enc.encode(file.text.slice(0, i)).length;
+const bytesBefore = (i: number) => encode(file.text.slice(0, i)).length;
 
 /** Byte range of a piece of text in the file. */
 export function find(needle: string, from = 0): [number, number] | null {
   const i = file.text.indexOf(needle, from);
   if (i < 0) return null;
   const a = bytesBefore(i);
-  return [a, a + enc.encode(needle).length];
+  return [a, a + encode(needle).length];
 }
 
 /** Byte range of the element whose tag carries this attribute, from its < to its closing >. */

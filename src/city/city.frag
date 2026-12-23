@@ -3,12 +3,12 @@ precision highp float;
 precision highp int;
 precision highp usampler2D;
 // Everything the page tells the shader. The build writes each name as its place in the array.
-uniform vec3 D[9];
+uniform vec3 D[10];
 uniform usampler2D plots, roofs;
 out vec4 ink;
 
 const float TALL = 13., GAP = .13;
-const vec3 ALIVE = vec3(1, .24, .745);   // the one colour: lit windows of houses the visitor has opened
+const vec3 ALIVE = vec3(1, .29, .77);   // the one colour: lit windows of houses the visitor has touched
 
 float hit, side;   // what the last walk met: distance, and 0 ground, 1 roof, 2 3 walls
 uvec4 plot;        // height, light, byte, quarter
@@ -82,6 +82,7 @@ void main() {
   vec3 d = normalize(fwd * lens + right * uv.x + up * uv.y);
   float k, far = 1e4;                      // k: 0 is ink, 1 is paper
   bool turned = false, alive = false;      // a quarter printed in reverse; a pixel in colour
+  float warm = 0.;                         // light that the visitor's windows throw on their neighbours
   if (!walk(eye, d, 300)) {
     // The disc is drawn flat on the picture: a wide lens would pull it into an egg.
     float z = dot(sun, fwd), a = z > 0. ? length(uv - vec2(dot(sun, right), dot(sun, up)) / z * lens) : 9.;
@@ -96,6 +97,7 @@ void main() {
     vec3 q = eye + d * t, n = s < 2. ? vec3(0, s == 1. ? -sign(d.y) : 1., 0) : s == 2. ? vec3(-sign(d.x), 0, 0) : vec3(0, 0, -sign(d.z));
     vec2 f = fract(q.xz);
     far = t;
+    warm = .7 - length(q.xz - lamp.xy) / lamp.z;
     float lit = max(dot(n, sun), 0.), glow = float(v.g) / 255.;
     if (lit > 0. && t < 400. && walk(q + n * .004 - d * .002, sun, 90)) lit = 0.;
     uint part = v.a & 63u;
@@ -103,10 +105,7 @@ void main() {
     float fine = glow > .1 ? 1. : 1. - smoothstep(.07, .17, px);      // detail that would only flicker far away
     if (s == 0.) {
       k = lit > 0. ? .9 : .04;
-      if (part == 63u) {                            // land nobody has: a survey cross every block
-        vec2 g = abs(fract(q.xz / 17.) - .5) * 17.;
-        if (min(g.x, g.y) < max(.05, px * .7) && max(g.x, g.y) < 1.1) k = 1. - k;
-      } else if (road) {                             // traffic: each car is a set bit of the file
+      if (road && part < 63u) {                             // traffic: each car is a set bit of the file
         vec2 b = mod(q.xz, 17.);
         bool along = b.y >= 16.;
         float w = (along ? b.y : b.x) - 16., l = along ? q.x : q.z, way = w > .5 ? 1. : -1.;
@@ -120,7 +119,7 @@ void main() {
           if (car) k = lit > 0. ? 0. : 1.;
         }
       } else if (part == uint(land)) {             // the vacant lot: one peg per empty plot
-        k = length(f - .5) < max(.07, px * .6) ? 0. : lit > 0. ? 1. : .3;
+        k = length(f - .5) < .08 && px < .1 ? 0. : lit > 0. ? 1. : .3;
       }
     } else {
       vec2 e = s == 1. ? min(f, 1. - f) : vec2(s == 2. ? min(f.y, 1. - f.y) : min(f.x, 1. - f.x), 9);
@@ -132,10 +131,12 @@ void main() {
         float y = (q.y - foot) / h * 8., w = s == 2. ? f.y : f.x;
         bool bit = (int(v.b) >> clamp(int(y), 0, 7) & 1) == 1;
         if (glow > .1) k = 1.;
-        bool pane = abs(fract(y) - .5) < .27 && abs(w - .5) < .2;
+        // The other cities of a heavy page are not the visitor's.
+        bool own = (v.a & 64u) > 0u && max(q.x, q.z) < 272.;
+        // Farther off his windows grow, or they would be single specks of colour.
+        bool pane = abs(fract(y) - .5) < .27 + (own ? px : 0.) && abs(w - .5) < .2 + (own ? px : 0.);
         rim = min(rim, h + foot - q.y);
         // From afar the whole wall of an opened house is one window.
-        bool own = (v.a & 64u) > 0u;
         alive = own && (pane && bit || px > .3);
         if (alive) k = rim = 1.;
         else if (own && pane) k = 0.;
@@ -147,8 +148,8 @@ void main() {
     // From far away a house is smaller than a dot of ink. First its walls and shadows grow calm,
     // then roofs and walls become one tone, and only the avenues are left.
     if (part < 63u && !alive) {
-      k = mix(k, road ? .1 : s == 1. ? .85 : .4, smoothstep(.1, .28, px));
-      k = mix(k, road ? .3 : .62, smoothstep(.18, .45, px));
+      k = mix(k, road ? .1 : s == 1. ? .85 : .4, smoothstep(.09, .2, px));
+      k = mix(k, road ? .3 : .75, smoothstep(.15, .32, px));
       k = mix(k, .92, smoothstep(.5, 1.4, px));
     }
     else if (part > 62u) k = mix(k, .82, 1. - exp(-t * t / 90000.));
@@ -157,5 +158,7 @@ void main() {
   float front = night >= 1. ? 1e9 : night <= 0. ? -1. : 90. * night / (1.001 - night);
   if (far < front) turned = !turned;
   if (turned && !alive) k = 1. - k;
-  ink = vec4(step(bayer(ivec2(gl_FragCoord.xy)), k) * (alive ? ALIVE : vec3(1)), 1);
+  // The colour takes the first dots of the same matrix, so lit paper stays an even print.
+  float dot_ = bayer(ivec2(gl_FragCoord.xy));
+  ink = vec4(step(dot_, k) * (alive || dot_ < warm * k ? ALIVE : vec3(1)), 1);
 }

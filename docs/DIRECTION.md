@@ -6,6 +6,22 @@
 
 **The scene people will send to each other.** The visitor writes a name on the vacant lot at the end of the file. Its bytes build a white house on the lit ground, the house stays, and the receipt gains a line.
 
+## The one colour
+
+Pink `#ff4ac4` means **yours**: what is under the hand, what is chosen, what the visitor has left behind. It has no other use, so nobody has to learn it.
+
+| Where                | What is pink                                                                                                                                  |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| City                 | Lit windows around the hand, and the light they throw on the houses next to them. Without a hand, the place the camera looks at: you are here |
+| Way                  | Windows go out one by one, up to two seconds after the hand has left                                                                          |
+| Header               | A square beside the address of that place, the page that is open                                                                              |
+| Opened byte          | Its windows for good, the line from its roof, its character in the source                                                                     |
+| Buttons, links, menu | Pressed, focused, under the pointer. At rest they are black and white                                                                         |
+| Forms                | A checked box, the handle of a slider, a finished deploy                                                                                      |
+| Receipt              | The line under the hand, and the visitor's own house                                                                                          |
+
+Black on this pink reads at 7.0 to 1. Pink never carries words by itself. The light is printed with the first dots of the same matrix, so it is a tint of the print and not a film over it. The target is up to 5 % of the frame.
+
 ## Choices and reasons
 
 | Choice                                                                         | Reason                                                                                                                                                                   |
@@ -13,7 +29,7 @@
 | The page downloads itself with `fetch(location.href)`                          | The numbers on screen are read from the file the visitor has, and not written by hand. Gzip on the host does not change them, because the browser unpacks the body first |
 | Hash addresses, `#/ru/docs`, `#/0x3A2F`                                        | A static host answers an unknown path with status 404. History addresses would work only through that error page. The hash is honest: one file, one real address         |
 | Bytes follow a Hilbert curve, 256 to a block                                   | Neighbours in the file stay neighbours in the city, so each part of the file is one solid quarter                                                                        |
-| One bit per pixel, 8×8 Bayer matrix                                            | Black and white only, and the threshold pattern stands still while the camera flies, unlike noise                                                                        |
+| One bit per pixel, 8×8 Bayer matrix                                            | Ink, paper and one colour, and the threshold pattern stands still while the camera flies, unlike noise                                                                   |
 | Quarters are printed in negative by turns                                      | Two colours give depth when they swap at a border. A lit window on a dark wall also reads better than a dark window on a light one                                       |
 | Headlines are drawn from strokes in the file, small text is Helvetica or Arial | The own typeface costs 1,166 bytes and holds both alphabets. At 19 pixels a system grotesque is easier to read                                                           |
 | One slab per screen on a sixteen-column grid                                   | The city is built in sixteens, so the text is too                                                                                                                        |

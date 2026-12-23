@@ -1,17 +1,17 @@
 # 64K
 
-![A city drawn in black and white dots. Every house is one byte of the page.](docs/media/cover.jpg)
+![A city drawn in black and white dots, with a pink light under the visitor's hand. Every house is one byte of the page.](docs/media/cover.jpg)
 
 **[Open the site](https://samandarmansurkhodjaev2713.github.io/64k/)**
 
 One HTML file, at most 65,536 bytes, that downloads itself and builds a city from its own bytes. A byte is a house: its height is the value, its eight windows are the bits. 64K is an invented hosting company for small sites, and its home page is the proof.
 
-There are no libraries, fonts, pictures or styles from outside. Everything is black or white.
+There are no libraries, fonts, pictures or styles from outside. Everything is black or white, except what the visitor touches, chooses or builds: that is pink.
 
 ## What to try
 
 - Click any house. It rises, and a line leads to its character in the source.
-- Move the pointer: the sun is behind it.
+- Move the pointer: windows light up under it, stay lit for a while along the way, and the sun follows. Without a pointer the light goes where the camera looks.
 - Open the menu. It is a hex dump of the page, and the headlines in it stand at their real addresses.
 - Write a name on the last screen. Its bytes build a house, and the receipt gains a line.
 - Open `#/0x3A2F`, or any other address up to the end of the file.
@@ -43,7 +43,7 @@ The build prints the same number, writes it into the page, and exits with an err
 
 The page has to state its own weight, and that statement has a weight too. The build repeats until both agree. Near a round number there may be no answer, because “999” is shorter than “1,000”, and then it adds a space.
 
-At least 1,024 bytes stay free: that is the land for the visitor's house.
+The last whole block of 256 bytes always stays free: that is the land for the visitor's house. A test checks it.
 
 ## How it is built
 
@@ -53,10 +53,11 @@ At least 1,024 bytes stay free: that is the land for the visitor's house.
 | `src/city/bytes.ts`               | Reads the page, finds the parts and the addresses of elements                         |
 | `src/city/map.ts`                 | Puts bytes on a Hilbert curve, 256 to a block                                         |
 | `src/city/city.frag`              | The city: a ray walks a 256×256 map and skips low blocks; Bayer matrix; day and night |
-| `src/city/paper.ts`               | The same city without WebGL, printed by the processor line by line                    |
+| `src/city/paper.ts`               | The plan of the city for browsers without WebGL: one dot for one byte                 |
 | `src/city/life.ts`                | Light, construction and demolition. A function that runs lights its own source        |
 | `src/city/camera.ts`, `scenes.ts` | The flight, the bank, a view for each section                                         |
 | `src/ui/pen.ts`, `glyphs.ts`      | The typeface, drawn from strokes                                                      |
+| `src/ui/bits.ts`                  | The change of language, bit by bit                                                    |
 | `src/ui/`                         | Source panel, hex menu, buttons, forms                                                |
 | `src/content/`                    | English and Russian, written separately                                               |
 

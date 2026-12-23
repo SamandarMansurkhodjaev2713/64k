@@ -5,7 +5,7 @@ import { MAX, place, spot, TALL } from '../city/map.ts';
 import { right } from '../city/scenes.ts';
 import { live } from '../content/live.ts';
 import { loop, site } from '../state.ts';
-import { $, html, land, make, on } from './dom.ts';
+import { $, land, make, on, mood, mute } from './dom.ts';
 
 const box = make('aside', 'src');
 box.hidden = true;
@@ -33,13 +33,13 @@ export function open(o: number, focus = false): void {
   $('p', box).textContent = `${hex(site.byte)}  ${B[site.byte]}  ${what}`;
   if (box.hidden) back = document.activeElement as HTMLElement;
   box.hidden = false;
-  html.classList.add('read');
+  mood('read', true);
   const pre = $('pre', box);
   pre.ariaLabel = t.source;
   pre.textContent = '';
   if (!i.empty) {
     // Long lines are cut so that the marked character stays in the middle of the panel.
-    const width = Math.floor((box.clientWidth || 600) / 9.2) - 3;
+    const width = Math.floor((box.clientWidth || 600) / 9.7) - 3;
     const from = Math.max(0, Math.min(i.col - (width >> 1), i.line.length - width));
     for (let r = Math.max(0, i.row - 2); r <= i.row + 2; r++) {
       const line = r === i.row ? i.line : tell(file.lines[r] ?? MAX - 1).line;
@@ -69,7 +69,7 @@ export function shut(refocus = false): void {
   life.sel = [-1, -1];
   if (box.hidden) return;
   box.hidden = true;
-  html.classList.remove('read');
+  mood('read', false);
   site.byte = -1;
   lead.innerHTML = '';
   if (refocus) land(back);
@@ -84,7 +84,7 @@ on(box, 'click', (e) => {
 on(box, 'keydown', (e) => {
   const d = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -16, ArrowDown: 16 }[e.key];
   if (d) {
-    e.preventDefault();
+    mute(e);
     step(d);
   }
   if (e.key === 'Escape') shut(true);

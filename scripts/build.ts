@@ -9,13 +9,13 @@ import { ru } from '../src/content/ru.ts';
 
 const LIMIT = 65536;
 /** The source panel cuts lines around the chosen byte, so they may be long, but not endless. */
-const LINE = 240;
+const LINE = 480;
 const at = (p: string) => new URL('../' + p, import.meta.url);
 const size = (s: string) => new TextEncoder().encode(s).length;
 
 /** Names inside the shader that nobody outside it uses, longest first. */
 const SHORT =
-  'ALIVE alive foot high lift roof turned grown bayer steps along paved plot cell edge walk hash side road glow part fine line pane front TALL GAP in_ far lit rim hit way car top'.split(
+  'ALIVE alive warm dot_ foot high lift roof turned grown bayer steps along paved plot cell edge walk hash side road glow part fine line pane front TALL GAP in_ far lit rim hit way car top'.split(
     ' ',
   );
 
@@ -34,6 +34,7 @@ const PLACE: Record<string, string> = {
   cities: '[7].y',
   built: '[7].z',
   land: '[8].x',
+  lamp: '[9]',
 };
 
 /** Words of the language itself that repeat too often to be written out. */
@@ -110,7 +111,8 @@ export async function make(): Promise<string> {
     ecma: 2020,
     toplevel: true,
     compress: {
-      passes: 3,
+      passes: 6,
+      unsafe: true,
       unsafe_arrows: true,
       unsafe_math: true,
       keep_fargs: false,
@@ -126,7 +128,10 @@ export async function make(): Promise<string> {
   const icon = `<link rel=icon href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath d='M0 0h8v8H7V4H6v4H5V2H3v6H2V5H1v3H0z'/%3E%3C/svg%3E">\n`;
   const lead = '<canvas id=city aria-hidden=true></canvas><svg id=lead aria-hidden=true></svg>\n';
   const body = (t: Copy, lang: 'en' | 'ru') => page(t, lang) + '\n';
-  const raw = `${head}${lot}${icon}<!--=styles--><style>${css.code.trim().replace(/--(i|p)(nk|aper)\b/g, '--$1')}</style>
+  const raw = `${head}${lot}${icon}<!--=styles--><style>${css.code
+    .trim()
+    .replace(/--(i|p)(nk|aper)\b/g, '--$1')
+    .replace(/(--\w): /g, '$1:')}</style>
 <!--=english--><body>${lead}${body(en, 'en')}<!--=russian-->${body(tie(ru), 'ru')}<script>/*!=shader*/const FRAG=\`${shader()}\`;
 ${code.trim()}</script>`;
 

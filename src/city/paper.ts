@@ -13,7 +13,7 @@ export function paper(canvas: HTMLCanvasElement): Renderer {
       const px = new Uint32Array(im.data.buffer);
       for (let i = 0; i < px.length; i++) {
         const lit = plots[i * 4 + 1] > 99 || plots[i * 4] > 99;
-        px[i] = plots[i * 4 + 3] & 64 ? 0xffbe3dff : lit ? 0xffffffff : 0xff000000;
+        px[i] = plots[i * 4 + 3] & 64 ? 0xffc44aff : lit ? 0xffffffff : 0xff000000;
       }
       c.putImageData(im, 0, 0);
       return false;

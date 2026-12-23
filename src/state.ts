@@ -20,6 +20,8 @@ export const site = {
   /** Something covers the whole city: it is not drawn. */
   still: false,
 };
+/** Most of the forks in the code are about the language. */
+export const ru = () => site.lang === 'ru';
 /** Asks the loop for a frame. Filled in by main. */
 export const loop = {
   wake: () => {},

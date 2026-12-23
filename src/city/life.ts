@@ -1,6 +1,6 @@
 import { clamp } from './camera.ts';
 import { B, encode, file, find } from './bytes.ts';
-import { LODGE, MAX, spot } from './map.ts';
+import { byteAt, LODGE, MAX, spot } from './map.ts';
 
 /** What the renderer sees. Four channels per plot: height, light, the byte itself, quarter. */
 export const plots = new Uint8Array(MAX * 4);
@@ -12,12 +12,16 @@ export const roofs = new Uint8Array(512);
 for (let o = 0; o < MAX; o += 256) roofs[block(o) + 1] = o >> 8;
 /** Bytes of houses the visitor has opened or built. Their windows stay lit. */
 export const mine = new Uint8Array(MAX);
+/** Milliseconds of light left in the houses that the visitor has only passed by. */
+const warm = new Float32Array(MAX);
 
 const light = new Float32Array(MAX);
 /** Where a byte's block stands in `roofs`. */
 function block(o: number): number {
   return (((spot[o] >> 12) << 4) | ((spot[o] >> 4) & 15)) * 2;
 }
+
+type Fn = (...args: never[]) => unknown;
 
 export const life = {
   /** How far construction has gone, in bytes. The shader drops them from here. */
@@ -32,6 +36,10 @@ export const life = {
   /** A quarter kept lit by the page that talks about it. */
   held: [-1, -1] as [number, number],
   dirty: true,
+  /** Middle and reach of the light around the visitor's hand, in world units. */
+  lamp: [80, 74, 1],
+  /** The function that draws the picture. */
+  brush: null as Fn | null,
 };
 
 /** Past this byte even the last one has landed and stood up. */
@@ -63,7 +71,6 @@ export function point(a = -1, b = a + 1): void {
 }
 
 /** Functions that ran since the last frame. Their own source text is their address in the file. */
-type Fn = (...args: never[]) => unknown;
 const running = new Map<Fn, { range: [number, number]; at: number }>();
 
 export function ran(fn: Fn): void {
@@ -79,8 +86,19 @@ export function ran(fn: Fn): void {
   if (len) r.at = (r.at + 7) % len;
 }
 
-/** The street of the function that has been running longest: the one that draws the city. */
-export const busiest = () => [...running.values()][0]?.range ?? [0, 0];
+/** The street of the function that draws the city: of all of them it never rests. */
+export const busiest = () => running.get(life.brush as Fn)?.range ?? [0, 0];
+
+/** Lights the houses around a byte. They go out one by one, each in its own time. */
+export function touch(o: number, r: number): void {
+  const [x, y] = [spot[o] & 255, spot[o] >> 8];
+  for (let i = -r | 0; i <= r; i++)
+    for (let j = -r | 0; j <= r; j++)
+      if (i * i + j * j <= r * r && !((x + i) & -256) && !((y + j) & -256)) {
+        const b = byteAt[((y + j) << 8) + x + i];
+        warm[b] = Math.max(warm[b], 300 + ((b * 797) % 1900));
+      }
+}
 
 export function shine(a: number, b: number, v = 1): void {
   for (let i = Math.max(0, a); i < b && i < MAX; i++) light[i] = Math.max(light[i], v);
@@ -145,19 +163,20 @@ export function live(dt: number): boolean {
   let q = 0;
   for (let o = 0; o < MAX; o++) {
     // Dark houses that stand still, and that is most of them, are left alone.
-    if (!moving && !light[o]) continue;
+    if (!moving && !light[o] && !warm[o]) continue;
     const i = spot[o] * 4;
     light[o] = light[o] > 0.004 ? light[o] * fade : 0;
     const own = o >= life.lodge.at && o < life.lodge.at + life.lodge.bytes.length;
     const near = (o >= life.sel[0] && o < life.sel[1]) || (o >= life.hot[0] && o < life.hot[1]);
+    warm[o] = Math.max(0, warm[o] - dt);
     const on = own || near || (o >= life.held[0] && o < life.held[1]);
     plots[i + 1] = on ? 255 : light[o] * 255;
-    if (!moving) continue;
     while (q < file.parts.length - 1 && o >= file.parts[q].b) q++;
+    plots[i + 3] = q | (own ? 128 : 0) | (own || near || mine[o] || warm[o] ? 64 : 0);
+    if (!moving) continue;
     const v = height(o);
     plots[i] = v;
     plots[i + 2] = own ? life.lodge.bytes[o - life.lodge.at] : B[o];
-    plots[i + 3] = q | (own ? 128 : 0) | (own || near || mine[o] ? 64 : 0);
     const b = block(o);
     if (v > roofs[b]) roofs[b] = v;
   }

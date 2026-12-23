@@ -13,6 +13,10 @@ export const all = <T extends Element = HTMLElement>(q: string) => $$<T>(q, site
 export const land = (e: HTMLElement | null) => e?.focus({ preventScroll: true });
 
 export const html = document.documentElement;
+/** A mood of the whole page: a class on its root. */
+export const mood = (name: string, yes: boolean) => html.classList.toggle(name, yes);
+/** The browser's own answer to an event is not wanted. */
+export const mute = (e: Event) => e.preventDefault();
 /** A new element with a class. */
 export function make<K extends keyof HTMLElementTagNameMap>(tag: K, name = '') {
   const e = document.createElement(tag);

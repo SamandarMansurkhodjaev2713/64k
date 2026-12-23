@@ -23,10 +23,10 @@ export interface Renderer {
 }
 
 export function webgl(canvas: HTMLCanvasElement, frag: string, woke: () => void): Renderer | null {
-  const got = canvas.getContext('webgl2', { antialias: false, alpha: false });
+  const got = canvas.getContext('webgl2', { antialias: false });
   if (!got) return null;
   const gl = got;
-  const data = new Float32Array(27);
+  const data = new Float32Array(30);
   let program: WebGLProgram;
   let place: WebGLUniformLocation | null = null;
 
@@ -84,6 +84,7 @@ export function webgl(canvas: HTMLCanvasElement, frag: string, woke: () => void)
     // The order is the one PLACE has in the build script.
     [cam.eye, cam.right, cam.up, cam.fwd, cam.sun].forEach((v, i) => data.set(v, i * 3));
     data.set([w, h, p.lens, p.sx, p.sy, p.night, time, p.cities, life.built, land], 15);
+    data.set(life.lamp, 27);
     gl.uniform3fv(place, data);
     gl.drawArrays(4, 0, 3);
     return false;

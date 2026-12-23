@@ -1,9 +1,9 @@
 import { B, file, find, hex } from '../city/bytes.ts';
 import { ran } from '../city/life.ts';
 import { live } from '../content/live.ts';
-import { loop, play, site } from '../state.ts';
+import { loop, play, ru, site } from '../state.ts';
 import { between } from './bits.ts';
-import { $, $$, all, here, land, make, on } from './dom.ts';
+import { $, $$, all, here, land, make, on, mute } from './dom.ts';
 import { pen, plan, trace } from './pen.ts';
 
 const box = make('dialog', 'n');
@@ -32,11 +32,11 @@ async function close(to?: string | null): Promise<void> {
 on(box, 'click', (e) => {
   const t = (e.target as Element).closest('a,button');
   if (!t || e.metaKey || e.ctrlKey || e.shiftKey) return;
-  e.preventDefault();
+  mute(e);
   void close(t.getAttribute('href'));
 });
 on(box, 'cancel', (e) => {
-  e.preventDefault();
+  mute(e);
   void close();
 });
 
@@ -54,7 +54,7 @@ export function menu(): void {
   const t = live[site.lang];
   /** A narrow page writes every headline in two lines. */
   const two = innerWidth < 1100;
-  const base = site.lang === 'ru' ? '#/ru/' : '#/';
+  const base = ru() ? '#/ru/' : '#/';
   const chapters = all('main:not([data-p="404"]) section')
     .filter((s) => !/house|street|centre|plan|byte|legend/.test(s.id))
     .map((s) => {
@@ -80,7 +80,7 @@ export function menu(): void {
   box.innerHTML = `<div class=dump style=--x:${widest};--h:${two ? 0.4 : 0.78}vh><p><button>${t.close}</button></p>${chapters
     .map(
       (c) =>
-        `<a class=big data-h="${c.rows}" href="#${c.id}"${c.id.endsWith('/' + site.scene) || (site.scene === 'top' && /^\/(ru\/)?$/.test(c.id)) ? ' aria-current=true' : ''}><span>${hex(c.at)}</span><span>${c.name ? `<b>${c.name}</b>` : ''}<span class=v>${c.h}</span>${pen(c.rows, 1.4)}</span></a>` +
+        `<a class=big data-h="${c.rows}" href="#${c.id}"${c.id.endsWith('/' + site.scene) || (site.scene === 'top' && /^\/(ru\/)?$/.test(c.id)) ? ' aria-current=true autofocus' : ''}><span>${hex(c.at)}</span><span>${c.name ? `<b>${c.name}</b>` : ''}<span class=v>${c.h}</span>${pen(c.rows, 1.4)}</span></a>` +
         Array.from({ length: Math.min(rows, 5) }, (_, i) => row(c.at + i * n, base, n)).join(''),
     )
     .join('')}<i></i></div>`;

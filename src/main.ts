@@ -1,29 +1,29 @@
 import './ui/glyphs.ts';
-import { byteAt } from './city/map.ts';
+import { byteAt, place } from './city/map.ts';
 import { element, file, find, hex, part, read } from './city/bytes.ts';
-import { aimSun, blend, cam, clamp, ray, steer, type Pose } from './city/camera.ts';
+import { aimSun, blend, cam, clamp, mix, ray, steer, type Pose } from './city/camera.ts';
 import { webgl, type Renderer } from './city/gl.ts';
 import {
   clear,
   DONE,
   life,
   live as grow,
-  mine,
   point,
   ran,
   rebuild,
   restore,
   settle,
   shine,
+  touch,
 } from './city/life.ts';
 import { paper } from './city/paper.ts';
-import { closer, gate, view } from './city/scenes.ts';
-import { pick, walk } from './city/walk.ts';
+import { block, closer, gate, view } from './city/scenes.ts';
+import { pick } from './city/walk.ts';
 import type { Lang } from './content/live.ts';
-import { loop, site } from './state.ts';
+import { loop, ru, site } from './state.ts';
 import { snap, turn } from './ui/bits.ts';
 import { dress } from './ui/buttons.ts';
-import { $, $$, all, here, html, land, memory, on } from './ui/dom.ts';
+import { $, $$, all, here, html, land, memory, on, mood, mute } from './ui/dom.ts';
 import { address, byte, deploy, enter, name, price, unfold } from './ui/forms.ts';
 import { menu } from './ui/menu.ts';
 import { letter } from './ui/pen.ts';
@@ -42,9 +42,10 @@ function start(): void {
   draw = webgl(canvas, FRAG, loop.wake);
   if (!draw) {
     flat = site.calm = true;
-    html.classList.add('nogl');
+    mood('nogl', true);
     draw = paper(canvas);
   }
+  life.brush = draw.draw;
   loop.wake = () => {
     clearTimeout(nap);
     if (!queued) queued = requestAnimationFrame(frame);
@@ -52,10 +53,7 @@ function start(): void {
   loop.wake();
 }
 /** CSS pixels per drawn pixel. Large pixels are the look, and also the reserve of speed. */
-const fine = Math.max(1, Math.round((devicePixelRatio || 1) * 1.5)) / (devicePixelRatio || 1);
-let grain = fine;
-/** The same while flying, if the card cannot keep up. At rest the picture is always sharp. */
-let rough = fine;
+let grain = Math.max(1, Math.round((devicePixelRatio || 1) * 1.5)) / (devicePixelRatio || 1);
 let slow = { ms: 0, n: 0 };
 
 function size(): void {
@@ -63,11 +61,6 @@ function size(): void {
   if (flat) return;
   canvas.width = Math.ceil(innerWidth / grain);
   canvas.height = Math.ceil(innerHeight / grain);
-}
-function regrain(to: number): void {
-  if (grain === to) return;
-  grain = to;
-  size();
 }
 
 /* ---------- where the scroll has brought us ---------- */
@@ -82,7 +75,7 @@ let shown = '';
 let entry = false;
 function settleDown(): void {
   entry = false;
-  html.classList.remove('in');
+  mood('in', false);
 }
 
 function measure(): void {
@@ -114,7 +107,7 @@ function target(): Pose {
   // Half of the way is linear, so the camera never stands still under a moving hand.
   const e = (t + t * t * (3 - 2 * t)) / 2;
   const [a, b] = [view(stops[j].scene, through(j)), view(stops[j + 1].scene, through(j + 1))];
-  return closer(blend(a, b, e, Math.min(12, 3 + Math.hypot(a.x - b.x, a.z - b.z) / 16)));
+  return closer(blend(a, b, e, Math.min(20, 9 + Math.hypot(a.x - b.x, a.z - b.z) / 16)));
 }
 
 /** A new section: its words light up, and some sections have their own business in the city. */
@@ -123,17 +116,18 @@ function arrive(scene: string): void {
   site.scene = scene;
   // The other language is one click away, on this very section.
   const { id } = all('main.on section').find((e) => sceneOf(e) === scene) as HTMLElement;
-  here<HTMLAnchorElement>('.lang').href = '#' + (site.lang === 'ru' ? id.slice(3) : '/ru' + id);
+  here<HTMLAnchorElement>('.lang').href = '#' + (ru() ? id.slice(3) : '/ru' + id);
   if (!file.text) return;
   life.held = [-1, -1];
   if (scene === 'pricing') price();
+  if (scene === 'plan') life.held = block();
   if (touched) hand.on = false;
   if (scene === 'house' && !flown) {
     const h = here('[id$=house]');
     const at = element(`id=${h.id} `);
     const tag = at && find('<h2>', file.text.indexOf(`id=${h.id} `));
     // On a phone the words already fill the lower half, so only the house rises there.
-    if (tag && site.phone) life.sel = [tag[1], tag[1] + (site.lang === 'ru' ? 2 : 1)];
+    if (tag && site.phone) life.sel = [tag[1], tag[1] + (ru() ? 2 : 1)];
     else if (tag) open(tag[1]);
   } else if (!flown) shut();
   // The bytes of the words on screen light up.
@@ -148,7 +142,8 @@ let queued = 0;
 let nap: ReturnType<typeof setTimeout>;
 let last = 0;
 let clock = 0;
-const hand = { x: 0, y: 0, on: false };
+/** Where the pointer is. `bare` means that nothing lies between it and the city. */
+const hand = { x: 0, y: 0, on: false, bare: false };
 
 function frame(now: number): void {
   ran(frame);
@@ -180,7 +175,7 @@ function frame(now: number): void {
       to = blend(flight.from, to, t * (2 - t));
       if (t === 1) settleDown();
     } else to = blend(flight.from, to, t < 0.5 ? 4 * t * t * t : 1 - (2 - 2 * t) ** 3 / 2, 18);
-    if (t > 0.8) html.classList.remove('in');
+    if (t > 0.8) mood('in', false);
     if (t === 1) flight = null;
     busy = true;
   } else if (cam.pose && !site.calm) {
@@ -203,54 +198,67 @@ function frame(now: number): void {
   const drift = site.calm ? 0 : Math.sin(clock * 0.21) * 0.25;
   const [u, v] = hand.on ? [hand.x, hand.y] : [(to.u + drift) * wide, to.v];
   if (aimSun(u, v, site.calm ? 1 : 1 - Math.exp(-dt / 120)) > 0.004) busy = true;
+  // The light runs after the hand and never jumps.
+  life.lamp = life.lamp.map((v, i) => mix(bright[i], v, site.calm ? 0 : Math.exp(-dt / 140)));
   const changed = grow(dt);
   if (changed) busy = true;
 
-  if (busy) regrain(rough);
   if (draw?.draw(clock % 600, file.parts.length - 1, changed)) busy = true;
   tether();
-  if (!site.hand) where();
+  where();
 
-  // If the last stretch of flight was slow, the next one spends fewer pixels.
+  // If the card cannot keep up, the print grows coarser once and stays so: it never jumps back.
   if (busy && gap < 200 && !flat) {
     slow.ms += gap;
     slow.n++;
+    const k = slow.ms / slow.n / 17;
     // The first look comes early: some machines have no graphics card at all.
-    if (slow.ms > (rough > fine ? 2000 : 600)) {
-      const k = slow.ms / slow.n / 17;
-      if (k > 1.25) rough = Math.min(6, rough * Math.min(2, k));
+    if (slow.ms > (k > 2.4 ? 600 : 2000)) {
+      // By a whole pixel of the screen, or the dots would be of two sizes.
+      if (k > 1.4 && grain < 4) {
+        grain += Math.floor(k) / (devicePixelRatio || 1);
+        size();
+      }
       slow = { ms: 0, n: 0 };
     }
   }
   if (document.hidden) return;
   if (busy) loop.wake();
-  else if (grain !== fine)
-    nap = setTimeout(() => {
-      regrain(fine);
-      loop.wake();
-    }, 200);
-  else if (!site.calm && !flat) nap = setTimeout(loop.wake, rough > fine ? 120 : 32);
+  else if (!site.calm && !flat) nap = setTimeout(loop.wake, 32);
 }
 
-/** The readout: address of the house in the middle of the picture. */
+/** The readout: address of the house under the hand, or else in the middle of the picture. */
 let under = -1;
 let asked = 0;
+/** Where the light under the hand is going. */
+let bright = life.lamp;
 function where(): void {
-  if ((clock - asked < 0.12 && !site.calm) || !file.weight) return;
+  if ((clock - asked < 0.08 && !site.calm) || !file.text) return;
   asked = clock;
   const p = cam.pose as Pose;
-  const hit = walk(cam.eye, ray(p.sx, p.sy)).at;
+  const touching = hand.on && hand.bare;
+  // Without a hand the gaze wanders a little, as the sun does.
+  const sway = site.calm ? 0 : Math.sin(clock * 0.3) * 0.3;
+  const hit = pick(touching ? ray(hand.x, hand.y) : ray(p.sx + sway, p.sy));
   if (hit >= 0) under = byteAt[hit];
+  if (touching) {
+    point(hit < 0 ? hit : under);
+    html.style.cursor = hit < 0 ? '' : 'pointer';
+  }
+  // Windows light up around it, and stay lit for a while along the way it has gone.
+  touch(under, clamp(p.dist / 6, 2, 9));
+  // Among many cities the light lies on the first one: this page, where the visitor is now.
+  bright = p.cities > 2 ? [136, 136, 330] : [...place(under), 2 * Math.sqrt(p.dist)];
   const e = here('.at');
   const text = (file.approx ? '≈ ' : '') + hex(Math.max(0, site.byte < 0 ? under : site.byte));
   if (e.textContent !== text) e.textContent = text;
   // On a phone the button that hands over the city must not lie on the words.
-  html.classList.toggle(
+  mood(
     'lap',
     slabs.some(([a, b]) => a < scrollY + innerHeight && b > scrollY + innerHeight - 66),
   );
 }
-const link = (o: number) => `#/${site.lang === 'ru' ? 'ru/' : ''}${hex(o)}`;
+const link = (o: number) => `#/${ru() ? 'ru/' : ''}${hex(o)}`;
 
 /* ---------- addresses ---------- */
 
@@ -340,9 +348,8 @@ function route(first = false): void {
 
 /** The link always wins, then the last choice, then the browser. */
 if (!location.hash) {
-  const ru =
-    (memory.get('64k-lang') ?? (navigator.language.startsWith('ru') ? 'ru' : 'en')) === 'ru';
-  if (ru) history.replaceState(null, '', '#/ru/');
+  if ((memory.get('64k-lang') ?? navigator.language.slice(0, 2)) === 'ru')
+    history.replaceState(null, '', '#/ru/');
 }
 
 /* ---------- hands ---------- */
@@ -361,12 +368,10 @@ on(window, 'pointermove', (e) => {
   if (e.pointerType === 'mouse') {
     [hand.x, hand.y] = plane(e);
     hand.on = true;
-    if (bare(e) && !drag.size) {
-      const at = pick(ray(hand.x, hand.y));
-      if (at < 0) point();
-      else point(byteAt[at]);
-      html.style.cursor = at < 0 ? '' : 'pointer';
-    }
+    hand.bare = bare(e) && !drag.size;
+    if (!hand.bare) html.style.cursor = '';
+    // The answer to a hand does not wait its turn.
+    asked = 0;
     loop.wake();
   }
 });
@@ -425,7 +430,7 @@ on(
   'wheel',
   (e) => {
     if (!site.hand) return;
-    e.preventDefault();
+    mute(e);
     site.hand.dist = clamp(site.hand.dist * 1.0015 ** e.deltaY, 14, 320);
     loop.wake();
   },
@@ -436,9 +441,10 @@ on(window, 'pointerdown', (e) => {
   moved = 0;
   // A finger moves the sun too, and the sun stays there until the next section.
   touched = e.pointerType !== 'mouse';
+  mood('tap', touched);
   if (touched && bare(e)) {
     [hand.x, hand.y] = plane(e);
-    hand.on = true;
+    hand.on = hand.bare = true;
     loop.wake();
   }
 });
@@ -452,13 +458,13 @@ function hold(): void {
     yaw: p.yaw,
   };
   shut();
-  html.classList.add('free');
+  mood('free', true);
   touchLabel(true);
 }
 function release(): void {
   if (!site.hand) return;
   site.hand = null;
-  html.classList.remove('free');
+  mood('free', false);
   touchLabel(false);
   shut();
   loop.wake();
@@ -486,14 +492,14 @@ on(document, 'click', (e) => {
   if (again) unfold(again);
   const skip = t.closest('[data-skip]');
   if (skip) {
-    e.preventDefault();
+    mute(e);
     const m = here('main.on');
     m.tabIndex = -1;
     m.focus();
   }
   const q = t.closest<HTMLElement>('[data-q]');
   if (q) {
-    e.preventDefault();
+    mute(e);
     const p = part(q.dataset.q ?? '');
     life.held = [p.a, p.b];
     life.dirty = true;
@@ -510,7 +516,7 @@ on(document, 'input', (e) => {
   if ((e.target as Element).closest('[data-f=price]')) price();
 });
 on(document, 'submit', (e) => {
-  e.preventDefault();
+  mute(e);
   const f = e.target as HTMLFormElement;
   if (f.dataset.f === 'name') name(f);
   if (f.dataset.f === 'deploy') void deploy(f);
@@ -562,14 +568,14 @@ on(window, 'resize', () => {
 
 /* ---------- start ---------- */
 
-html.classList.add('js');
+mood('js', true);
 size();
 route(true);
 try {
   // The whole way in once a visit. Afterwards the city only shakes itself up, in half a second.
   if (!sessionStorage.getItem('64k-seen') && !site.calm && /^(#\/(ru\/)?)?$/.test(location.hash)) {
     entry = true;
-    html.classList.add('in');
+    mood('in', true);
     flight = { from: gate(), t: 0, ms: 2300 };
   }
   sessionStorage.setItem('64k-seen', '1');
@@ -587,8 +593,6 @@ void read(() => {
     enter(who);
   }
   dress(site.root);
-  // One house is lit before anyone has opened it: the place where its own colour is written.
-  mine.fill(1, ...(find('#ff3dbe') ?? [0, 0]));
   shown = '';
   const at = address(location.hash.split('/').pop() ?? '');
   if (/0x/i.test(location.hash) && at >= 0) {

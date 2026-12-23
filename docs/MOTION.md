@@ -7,7 +7,7 @@ Two things move: a plane that cannot stop at once, and houses made of data.
 - It **follows** the scroll as an exponential with a time constant of 150 ms. After 450 ms it has covered 95 % of the way. Scrolling back needs no separate animation.
 - Between two sections half of the way is linear and half is a smoothstep, `(t + t²(3 − 2t)) / 2`. The camera never stands still under a moving hand.
 - Distance is mixed as a **ratio**, `a·(b/a)ᵗ`: going from 19 units to 1,500 feels even all the way.
-- Travelling adds height, `hop·sin²(πt)`. The hop is 3 units plus a sixteenth of the ground distance, at most 12, so that houses stay houses on the way. Sections stand 70 % of a screen apart, 55 % on a phone.
+- Travelling adds height, `hop·sin²(πt)`. The hop is 9 units plus a sixteenth of the ground distance, at most 20: enough to clear the roofs, whose top is 13. Sections stand 20 % of a screen apart, 14 % on a phone, so one slab comes as the other leaves and no stop is without words for long.
 - **Bank** comes from the turn itself: `atan(turn rate × speed / 90)`, at most 0.55 rad, smoothed over 260 ms. A straight flight has no roll. In the code scene the horizon is tilted by 0.16 rad on purpose.
 - Changing the page is one flight of 1,500 ms, cubic at both ends, 18 units of hop, the shorter way round.
 
@@ -24,7 +24,21 @@ Two things move: a plane that cannot stop at once, and houses made of data.
 
 ## The menu
 
-A dump is printed, so the menu is printed too. Every line runs from left to right in sixteen steps, one for each byte of a street, in 170 ms. Each address starts 7 ms after the one above it. Closing is the same film backwards, 1.6 times faster, and only then does the page fly to the chosen place. A second click on “Close” skips the film.
+The menu is a long sheet of hex. The sheet is folded along every line. Each line hangs on the one above it and falls open in 340 ms, 9 ms after its neighbour. Closing is the same film backwards, 1.7 times faster, from wherever the sheet is, and only then does the page fly to the chosen place. Under a pointer or in focus a headline reads itself out of its own bytes in 420 ms.
+
+## The light under the hand
+
+- The spot follows the hand with a constant of 140 ms and never jumps. Its reach is twice the root of the distance to the camera, so it is a street from the pavement and a quarter from a plane.
+- A window lights at once and goes out 0.3 to 2.2 seconds after the hand has left. The delay is fixed for every byte, so the way behind the hand goes dark house by house.
+- Without a hand the spot stands where the camera looks and sways a little, once in 21 seconds.
+
+## The way in
+
+The camera flies down an avenue while the bytes fall, 2,300 ms, slower and slower. The slab with the headline is the last house: it drops at 800 ms, lands in 330 ms and bounces once. Any key, wheel or tap ends it all at once.
+
+## Buttons
+
+The houses on a button grow by two fifths in 160 ms, four steps, when it is under the hand. A press moves it down by 3 px in the same frame and razes its houses. While a deploy runs, its button rebuilds them with every step of the log.
 
 ## Sun and print
 
@@ -33,7 +47,7 @@ A dump is printed, so the menu is printed too. Every line runs from left to righ
 
 ## Resting
 
-There is one frame loop. While something moves it runs on every frame. When all is still it wakes every 80 ms for the traffic and the lights, and in a hidden tab it stops.
+There is one frame loop. While something moves it runs on every frame. When all is still it wakes every 32 ms for the traffic and the lights, and in a hidden tab it stops.
 
 ## Reduced motion
 
