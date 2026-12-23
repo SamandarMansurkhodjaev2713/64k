@@ -23,13 +23,12 @@ export interface Pose {
   u: number;
   v: number;
 }
-const KEYS = 'x y z dist yaw pitch lens roll sx sy cities night u v'.split(' ') as (keyof Pose)[];
 
 export const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
 export function blend(a: Pose, b: Pose, t: number, hop = 0): Pose {
   const p = { ...a };
-  for (const k of KEYS) p[k] = mix(a[k], b[k], t);
+  for (const k of Object.keys(a) as (keyof Pose)[]) p[k] = mix(a[k], b[k], t);
   // Distance is felt as a ratio, so it is mixed as one.
   p.dist = a.dist * (b.dist / a.dist) ** t;
   p.y += hop * Math.sin(Math.PI * t) ** 2;

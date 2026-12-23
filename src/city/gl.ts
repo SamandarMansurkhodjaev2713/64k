@@ -73,7 +73,9 @@ export function webgl(canvas: HTMLCanvasElement, frag: string, woke: () => void)
     gl.uniform2f(at('shift'), p.sx, p.sy);
     gl.uniform2f(at('land'), land, 0);
     for (const k of ['eye', 'sun', 'right', 'up', 'fwd'] as const) gl.uniform3fv(at(k), cam[k]);
-    for (const k of ['lens', 'night', 'cities'] as const) gl.uniform1f(at(k), p[k]);
+    gl.uniform1f(at('lens'), p.lens);
+    gl.uniform1f(at('night'), p.night);
+    gl.uniform1f(at('cities'), p.cities);
     gl.uniform1f(at('time'), time);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     return false;

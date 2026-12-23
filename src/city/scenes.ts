@@ -167,18 +167,19 @@ const views: Record<string, (w: number, ph: boolean) => Partial<Pose>> = {
       v: 0.62,
     };
   },
-  pricing: (_w, ph) => {
+  pricing: (w, ph) => {
     const n = site.cities;
     const wide = 290 * Math.min(6, Math.ceil(n));
     const deep = 290 * Math.ceil(n / 6);
     return {
       x: wide / 2,
       z: deep / 2,
-      dist: Math.max(wide, deep) * (ph ? 2 : 1.35),
+      dist: Math.max(wide, deep) * (ph ? 2.3 : 1.35),
       yaw: 0.35,
       pitch: -0.85,
       sx: ph ? 0 : 0.5,
-      sy: ph ? -0.1 : 0,
+      // On a phone the plan climbs above the sliders as the thumb reaches them.
+      sy: ph ? -0.6 + w * 1.9 : 0,
       cities: Math.max(1, n),
       u: 0.9,
       v: 0.8,

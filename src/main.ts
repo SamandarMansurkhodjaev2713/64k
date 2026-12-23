@@ -3,7 +3,7 @@ import frag from './city/city.frag';
 import { byteAt, MAX } from './city/map.ts';
 import { element, file, find, hex, part, read } from './city/bytes.ts';
 import { aimSun, blend, cam, ray, steer, type Pose } from './city/camera.ts';
-import { webgl } from './city/gl.ts';
+import { webgl, type Renderer } from './city/gl.ts';
 import { clear, life, live as grow, ran, restore, settle, shine } from './city/life.ts';
 import { paper } from './city/paper.ts';
 import { closer, view } from './city/scenes.ts';
@@ -22,29 +22,44 @@ const html = document.documentElement;
 
 /* ---------- drawing ---------- */
 
-let pencil = webgl(canvas, frag, () => loop.wake());
-const flat = !pencil;
-if (flat) {
-  html.classList.add('nogl');
-  // One still picture per section: a flight would leave no time to finish any of them.
-  site.calm = true;
-  pencil = paper(canvas);
+let draw: Renderer | null = null;
+/** No WebGL at all: the processor prints one still picture per section. */
+let flat = false;
+/** WebGL without a graphics card: coarse while flying, sharp as soon as the camera rests. */
+let soft = false;
+
+/** Runs after the first paint, so the words never wait for the shader. */
+function start(): void {
+  draw = webgl(canvas, frag, loop.wake);
+  const gl = draw && canvas.getContext('webgl2');
+  const card = gl?.getExtension('WEBGL_debug_renderer_info');
+  // Browsers do not always admit that they draw in software, but the name of the "card" does.
+  soft = !!card && /swift|llvm|basic r/i.test(gl?.getParameter(card.UNMASKED_RENDERER_WEBGL));
+  if (!draw) {
+    flat = site.calm = true;
+    html.classList.add('nogl');
+    draw = paper(canvas);
+  }
+  loop.wake = () => {
+    clearTimeout(nap);
+    if (!queued) queued = requestAnimationFrame(frame);
+  };
+  loop.wake();
 }
-const draw = pencil;
 /** CSS pixels per drawn pixel. Large pixels are the look, and also the reserve of speed. */
-let grain = 0;
+const fine = Math.max(1, Math.round((devicePixelRatio || 1) * 1.5)) / (devicePixelRatio || 1);
+const ROUGH = 4;
+let grain = fine;
 let slow = 0;
 
 function size(): void {
   site.phone = innerWidth <= 760;
-  const dpr = devicePixelRatio || 1;
-  if (!grain) grain = Math.max(1, Math.round(dpr * 1.5)) / dpr;
   canvas.width = Math.ceil(innerWidth / grain);
   canvas.height = Math.ceil(innerHeight / grain);
 }
-function coarser(): void {
-  if (grain >= 6) return;
-  grain *= 1.34;
+function regrain(to: number): void {
+  if (grain === to) return;
+  grain = to;
   size();
 }
 
@@ -116,11 +131,6 @@ let last = 0;
 let clock = 0;
 const hand = { x: 0, y: 0, on: false };
 
-loop.wake = () => {
-  clearTimeout(nap);
-  if (!queued) queued = requestAnimationFrame(frame);
-};
-
 function frame(now: number): void {
   ran(frame);
   queued = 0;
@@ -168,21 +178,28 @@ function frame(now: number): void {
   const changed = grow(dt);
   if (changed) busy = true;
 
+  if (soft && busy) regrain(ROUGH);
   if (draw?.draw(clock % 600, file.parts.length - 1, changed)) busy = true;
   tether();
   if (!site.hand) where();
 
   // Two slow frames in a row while flying: spend fewer pixels.
-  if (busy && gap < 200 && !flat) {
+  if (busy && gap < 200 && !flat && !soft) {
     slow = gap > 24 ? slow + 1 : Math.max(0, slow - 0.5);
     if (slow > 12) {
       slow = 0;
-      coarser();
+      regrain(Math.min(6, grain * 1.34));
     }
   }
   if (document.hidden) return;
   if (busy) loop.wake();
-  else if (!site.calm && !flat) nap = window.setTimeout(loop.wake, 80);
+  else if (soft) {
+    if (grain !== fine)
+      nap = window.setTimeout(() => {
+        regrain(fine);
+        loop.wake();
+      }, 200);
+  } else if (!site.calm && !flat) nap = window.setTimeout(loop.wake, 80);
 }
 
 /** The readout: address of the house in the middle of the picture. */
@@ -506,3 +523,4 @@ void read(() => {
   measure();
   loop.wake();
 });
+requestAnimationFrame(() => setTimeout(start));

@@ -74,7 +74,7 @@ export async function make(): Promise<string> {
     legalComments: 'inline',
     // Our own property names, none of which the browser or a string knows.
     mangleProps:
-      /^(phone|calm|built|held|rise|approx|rebuild|parts|hand|page|root|scene|pose|bank|hot|sel)$/,
+      /^(phone|calm|built|held|rise|approx|rebuild|parts|hand|page|root|scene|pose|bank|hot|sel|dirty|yaw|pitch|dist|lens|night|cities|lines|calls)$/,
     lineLimit: LINE,
     plugins: [shaders],
   });
