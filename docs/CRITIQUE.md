@@ -55,9 +55,28 @@ A second pair of eyes looked at the finished site: five serious findings, fourte
 
 Found on the way: the label “Deploying” was unreadable on its dotted button, and is now plain. To pay for all this, the markup lost optional quotes and tags, and the file is hardly larger than before.
 
+## The colour, and everything it touched
+
+One pass per role. Each was made on fresh frames of every section, desktop and phone.
+
+| Round | Role         | Defect and place                                                                                                      | Solution                                                                                                                           | What the next frames showed                                      |
+| ----- | ------------ | --------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| 7     | Art director | The colour was seen in 5 stops of 20, and on the first screen it was a thin torn strip                                | A light under the hand: windows around it, a tint on the neighbours. Without a hand it stands where the camera looks               | Colour in every section, 1 to 5 % of most frames                 |
+| 7     | Art director | The first house was lit “because its bytes spell the colour”, a second meaning for one colour                         | Removed. Pink is only what the visitor touches, chooses or builds                                                                  | One rule, written in DIRECTION.md                                |
+| 7     | Shader       | “Lights on means running” looked at a function that was not running, so no street was lit                             | The camera follows the function that draws the city                                                                                | A bright quarter in the middle of the frame                      |
+| 8     | Motion       | Five stops of fifteen had no words, one of them was a blank wall                                                      | Sections stand 20 % of a screen apart instead of 70 %, flights go over the roofs, the camera keeps looking at houses until the end | One stop between two slabs is left, right after the first screen |
+| 8     | Art director | “37 of these” showed the corner of one city and crosses that looked like dead birds                                   | Seen from high above, all 37 like stamps on a sheet. The crosses are gone, and the first city, this page, has the light on it      | The number can be counted                                        |
+| 8     | Art director | “Sixteen by sixteen”: nothing on the plan showed what a block is                                                      | One block of 256 bytes is lit                                                                                                      | A dark square of 16 by 16 roofs                                  |
+| 9     | Reader       | In the way in the headline lay on the houses and could not be read for almost a second                                | The slab is the last house: it falls when the bytes have fallen                                                                    | No frame with words over houses                                  |
+| 9     | Reader       | Text on the slabs and in the header was small, Cyrillic in the log fell back to a serif                               | Body 21 px, header, hints and tables 18 px, Menlo or Consolas                                                                      | One typeface in the log, no lines cut                            |
+| 10    | Shader       | The light flooded the street and the whole city on the way to “37 of these”                                           | Its reach grows with the root of the distance, the tint is weaker, the big light waits until the camera is high                    | See the contact sheets                                           |
+| 10    | Shader       | Far quarters rippled in flight; on a slow card the picture switched between two sizes of dot                          | Walls, roofs and shadows become one tone sooner. The dot may grow by whole pixels and never shrinks back                           | Even tone from about 60 houses away                              |
+| 11    | Motion       | Black screen before the first frame; a grey veil behind the menu; on a phone the second slab flew through the way in  | The canvas is clear until it is drawn, no veil, only the first slab falls                                                          | Frames of the way in and of the menu                             |
+| 11    | Interface    | The lit house stayed behind when the page was scrolled under a still pointer; a tapped link kept its hover on a phone | The hand is asked again with every reading of the address; after a touch there is no hover                                         | The light stays under the pointer                                |
+
 ## Still weak
 
-1. In the middle of a flight there can still be a second of roofs without words.
+1. Right after the first screen there is a moment of roofs and sky with only the last lines of the slab.
 2. On a phone the receipt covers most of its avenue, because its links are 44 px high.
 3. On a phone the form of the deploy leaves the city only a strip at the top.
 4. Below 380 px the address under the camera is hidden, so the menu is the only way to see addresses there.

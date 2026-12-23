@@ -248,7 +248,8 @@ function where(): void {
   // Windows light up around it, and stay lit for a while along the way it has gone.
   touch(under, clamp(p.dist / 6, 2, 9));
   // Among many cities the light lies on the first one: this page, where the visitor is now.
-  bright = p.cities > 2 ? [136, 136, 330] : [...place(under), 2 * Math.sqrt(p.dist)];
+  bright =
+    p.cities > 2 && p.dist > 250 ? [136, 136, 330] : [...place(under), 2 * Math.sqrt(p.dist)];
   const e = here('.at');
   const text = (file.approx ? '≈ ' : '') + hex(Math.max(0, site.byte < 0 ? under : site.byte));
   if (e.textContent !== text) e.textContent = text;

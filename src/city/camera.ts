@@ -33,6 +33,8 @@ export function blend(a: Pose, b: Pose, t: number, hop = 0): Pose {
   // Distance is felt as a ratio, so it is mixed as one.
   p.dist = a.dist * (b.dist / a.dist) ** t;
   p.y += hop * Math.sin(Math.PI * t) ** 2;
+  // On the way the eyes stay on the houses, or half of a flight would be empty sky.
+  if (hop) p.pitch = mix(a.pitch, b.pitch, b.pitch > a.pitch ? t ** 4 : 1 - (1 - t) ** 4);
   return p;
 }
 
