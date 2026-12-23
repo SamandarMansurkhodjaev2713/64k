@@ -2,6 +2,8 @@
 
 ![A city drawn in black and white dots. Every house is one byte of the page.](docs/media/cover.jpg)
 
+**[Open the site](https://samandarmansurkhodjaev2713.github.io/64k/)**
+
 One HTML file, at most 65,536 bytes, that downloads itself and builds a city from its own bytes. A byte is a house: its height is the value, its eight windows are the bits. 64K is an invented hosting company for small sites, and its home page is the proof.
 
 There are no libraries, fonts, pictures or styles from outside. Everything is black or white.

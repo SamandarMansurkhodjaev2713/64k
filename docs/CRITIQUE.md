@@ -26,9 +26,38 @@ Six rounds on fresh frames. The last column says how the fix was checked.
 | 6     | The build could not settle when the free land was close to 1,000 bytes                       | A space is added until the stated size is true                                                 | Build at 999 free bytes; test on the stated size  |
 | 6     | Phone, “Eight windows”: the hint spoke of arrows that are not on the screen                  | The hint is hidden there                                                                       | Contact sheet of the phone                        |
 
+## Independent review 1
+
+A second pair of eyes looked at the finished site: five serious findings, fourteen small ones, and one about the logo.
+
+| #   | Found                                                                                                  | Done                                                                                                                                                                                     |
+| --- | ------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Menu: “Close” lay on a headline, long Russian headlines were cut by the edge                           | One scale for all headlines, set by the longest; “Close” has a line of its own                                                                                                           |
+| 2   | Phone: the form hid the house it had built                                                             | The form folds into one line, “Another name” brings it back; the camera stands in front of the house and steps back until the whole name fits                                            |
+| 3   | “Eight windows” at 768 and 1000 px: the source panel covered the words                                 | The panel takes only the width that the words leave. In sections whose words stand on the right it opens on the left                                                                     |
+| 4   | The menu appeared and vanished without motion                                                          | The dump is printed line by line and taken back the same way                                                                                                                             |
+| 5   | The page changed before the houses of a pressed link fell                                              | The link waits 230 ms. A key press and reduced motion do not wait                                                                                                                        |
+| 6   | The focus frame cut through the labels of fields                                                       | Fields wear it inside                                                                                                                                                                    |
+| 7   | Success and refusal of a deploy looked alike, the headline slid under the header                       | The form steps back while the log is printed. Success is a solid block, refusal a dashed one. The repository's name builds a house on the empty land, and a page over the limit loses it |
+| 8   | 320 px: “Touch the city” covered buttons and a line of the receipt                                     | The button hides while words are under it                                                                                                                                                |
+| 9   | 768 px: the narrow slab broke “€0.00” and “4.0 GB”                                                     | A slab is at least 340 px wide, numbers do not break                                                                                                                                     |
+| 10  | The log broke numbers                                                                                  | Non-breaking spaces                                                                                                                                                                      |
+| 11  | “37 of these” looked like camouflage                                                                   | The section starts among the houses of the first city and climbs until the others are seen                                                                                               |
+| 12  | “Downtown speaks Russian” opened as a dark wall without windows                                        | Seen aslant, sun at the viewer's shoulder, windows are drawn from farther away in every scene                                                                                            |
+| 13  | Phone, “Eight windows”: a tower 20 to 30 px wide                                                       | The camera is almost twice as close                                                                                                                                                      |
+| 14  | Long grey flights between sections                                                                     | Gaps are a third shorter, and the camera climbs half as high on the way                                                                                                                  |
+| 15  | Headlines slid under loose header buttons                                                              | The header is one solid strip                                                                                                                                                            |
+| 16  | “Й” and “Ё” were squeezed and looked like small letters, the comma in the menu looked like a full stop | Full height with the marks above the line; the comma is slanted and no longer cut                                                                                                        |
+| 17  | “Built: byte 12”                                                                                       | “House built: 12 bytes at 0xFC70”, with Russian endings                                                                                                                                  |
+| 18  | “Go to a byte” threw the visitor to the first screen                                                   | The byte opens beside the form, only the address changes                                                                                                                                 |
+| 19  | The menu did not name its pages plainly                                                                | “Prices”, “Docs” and “Deploy” stand above their headlines                                                                                                                                |
+| 20  | The logo read as Russian letters                                                                       | The 6 has an open top, the bar of the 4 crosses its stem                                                                                                                                 |
+
+Found on the way: the label “Deploying” was unreadable on its dotted button, and is now plain. To pay for all this, the markup lost optional quotes and tags, and the file is hardly larger than before.
+
 ## Still weak
 
-1. Views between two sections can be plain: a horizon and a wide field of roofs with no words.
-2. On a phone the vacant lot has a long form, and the new house gets only the upper quarter of the screen.
-3. On a phone the receipt covers most of its avenue since its links became 44 px high.
+1. In the middle of a flight there can still be a second of roofs without words.
+2. On a phone the receipt covers most of its avenue, because its links are 44 px high.
+3. On a phone the form of the deploy leaves the city only a strip at the top.
 4. Below 380 px the address under the camera is hidden, so the menu is the only way to see addresses there.

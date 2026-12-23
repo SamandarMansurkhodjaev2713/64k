@@ -21,21 +21,21 @@
 
 ## Storyboard, desktop
 
-| Section                       | Camera                                                                                    | Print                            |
-| ----------------------------- | ----------------------------------------------------------------------------------------- | -------------------------------- |
-| Every byte is a house         | 16 units above the stylesheet, horizon in view, sun behind the pointer                    | Day                              |
-| You are standing in this text | On the pavement, looking up between two rows of the English text                          | Night                            |
-| Sixteen by sixteen            | Straight down on the plan                                                                 | Day                              |
-| Eight windows, one letter     | One house at full height, its neighbours bow; a line leads to the character in the source | Night in English, day in Russian |
-| Lights on means running       | Low banked turn over the script, streets lit by running functions                         | Night                            |
-| Downtown speaks Russian       | From the edge of the city, almost level with the ground: a silhouette of Cyrillic towers  | Day                              |
-| The receipt                   | Above a long avenue, flying along it; cars are set bits                                   | Night                            |
-| The usual page is 37 of these | Very high: 37 copies of the city, 2,412 kB                                                | Day                              |
-| There is still room           | A rooftop at the edge of the vacant lot, then the pavement in front of the new house      | Night                            |
-| Prices                        | A model of the visitor's own page weight, one city per 64 KiB                             | Day                              |
-| Docs                          | A low circle over the script, a plan, the avenue                                          | Night, day, night                |
-| Deploy                        | The far side of the lot                                                                   | Night                            |
-| 404                           | The plot 0x194, cleared in front of the visitor                                           | Night                            |
+| Section                       | Camera                                                                                                                           | Print                            |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
+| Every byte is a house         | 16 units above the stylesheet, horizon in view, sun behind the pointer                                                           | Day                              |
+| You are standing in this text | On the pavement, looking up between two rows of the English text                                                                 | Night                            |
+| Sixteen by sixteen            | Straight down on the plan                                                                                                        | Day                              |
+| Eight windows, one letter     | One house at full height, its neighbours bow; a line leads to the character in the source                                        | Night in English, day in Russian |
+| Lights on means running       | Low banked turn over the script, streets lit by running functions                                                                | Night                            |
+| Downtown speaks Russian       | From outside the city, aslant and almost level with the ground, sun at the viewer's shoulder: Cyrillic towers with their windows | Day                              |
+| The receipt                   | Above a long avenue, flying along it; cars are set bits                                                                          | Night                            |
+| The usual page is 37 of these | From the houses of the first city the camera climbs until the other 36 come into view                                            | Day                              |
+| There is still room           | A rooftop at the edge of the vacant lot, then the pavement in front of the new house                                             | Night                            |
+| Prices                        | A model of the visitor's own page weight, one city per 64 KiB                                                                    | Day                              |
+| Docs                          | A low circle over the script, a plan, the avenue                                                                                 | Night, day, night                |
+| Deploy                        | The far side of the lot, where the name of the repository builds a house, and loses it if the page is too heavy                  | Night                            |
+| 404                           | The plot 0x194, cleared in front of the visitor                                                                                  | Night                            |
 
 ## Storyboard, phone
 
@@ -47,7 +47,7 @@ One screen, one thought. The slab takes the full width and stands low, the city 
 4. One tall house above the slab, without the source panel: there is no room for both. A tap on any house opens the panel.
 5. The receipt covers the avenue, the avenue runs out from under it.
 6. Prices: the plan of the page climbs while the thumb reaches the sliders, so the result of a drag is always visible.
-7. The vacant lot. The house grows right above the form.
+7. The vacant lot. When the house is built, the form folds into one line and the house has the screen to itself.
 
 “Touch the city” gives the city to the fingers: one drags, two zoom, a tap opens a byte. Outside this mode scrolling is native.
 
