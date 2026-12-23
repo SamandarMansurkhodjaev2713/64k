@@ -632,6 +632,9 @@ dialog {
     right: 16px;
     bottom: max(18px, env(safe-area-inset-bottom));
   }
+  [id$='house'] .hint {
+    display: none;
+  }
   tbody a {
     min-height: 44px;
   }

@@ -66,16 +66,21 @@ Addresses use the hash because a static host has exactly one real address here. 
 
 MacBook Pro with M1 Pro, Chromium, local server, 23 December 2026.
 
-|                                                                       | Before       | Now          |
-| --------------------------------------------------------------------- | ------------ | ------------ |
-| Size of the file                                                      | 50,626 bytes | 64,327 bytes |
-| Sent with gzip                                                        |              | 26 KB        |
-| Largest contentful paint, 1440×900                                    | 240 ms       | 84 ms        |
-| The same on emulated 4G with the processor slowed four times, 390×844 |              | 268 ms       |
-| Scrolling on a 120 Hz screen, frames per second                       | 120          | 120          |
-| Scrolling without a graphics card (SwiftShader), frames per second    | about 13     | 40           |
+|                                                                       | Before       | Now                                          |
+| --------------------------------------------------------------------- | ------------ | -------------------------------------------- |
+| Size of the file                                                      | 50,626 bytes | 64,358 bytes                                 |
+| Sent with gzip                                                        |              | 26 KB                                        |
+| Largest contentful paint, 1440×900                                    | 240 ms       | 68 ms                                        |
+| The same on emulated 4G with the processor slowed four times, 390×844 |              | 224 to 348 ms                                |
+| Scrolling on a 120 Hz screen, frames per second                       | 120          | 120, slowest 5 % of frames 8.8 ms and longer |
+| Scrolling without a graphics card (SwiftShader), frames per second    | about 13     | 40 to 57                                     |
+| Layout shift                                                          | 0.002        | 0.0004                                       |
 
-“Before” is the previous version of the page, measured without compression. Without a graphics card the first text appears after 2.1 s. In that mode the city is coarse in flight and sharp when the camera rests. The 120 frames were measured in a visible window before the last changes to layout and start-up; the other numbers are from headless runs after them.
+“Before” is the previous version of the page, measured without compression. Where two numbers stand, two runs differed. The 120 frames were measured in a visible window, the paint times and the software renderer in a headless one.
+
+Largest contentful paint is taken before any scrolling. If a script scrolls the page, the browser goes on counting, because a script is not a person, and later headlines are reported as the largest paint: 8.3 s in such a run.
+
+Without a graphics card the first text appears after 1.2 to 2.1 s. In that mode the city is coarse in flight and sharp when the camera rests.
 
 ## Checked and not checked
 
