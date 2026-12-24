@@ -5,14 +5,17 @@ import { live } from '../content/live.ts';
 import { loop, play, site } from '../state.ts';
 import { $, $$, on, mute } from './dom.ts';
 
-/** Skyline of every fourth byte of a run: houses wide enough to be seen as houses. */
+/**
+ * Skyline of every fourth byte of a run: houses wide enough to be seen as houses. A name begins
+ * at zero and is shown whole, or its Cyrillic letters would be nothing but their first halves.
+ */
 function skyline(a: number, b: number, from: Uint8Array, t = 1): string {
   ran(skyline);
   const n = (b - a) >> 2;
   let d = 'M0 32';
   for (let i = 0; i < n; i++) {
     const k = t < 0.24 ? 1 - t / 0.24 : clamp(((t - 0.24) / 0.76) * 1.7 - (i / n) * 0.7);
-    d += `V${(32 - (from[(a + i * 4) % from.length] / 255) * 30 * k).toFixed(1)}H${i + 1}`;
+    d += `V${(32 - (from[(a + i * (a ? 4 : 1)) % from.length] / 255) * 30 * k).toFixed(1)}H${i + 1}`;
   }
   return d + 'V32Z';
 }

@@ -278,7 +278,8 @@ section {
   clip-path: inset(-40px);
   transition: clip-path 0.2s steps(9);
 }
-.gone:not(:has(:focus-visible)) {
+.gone:not(:has(:focus-visible)),
+.ev .gone {
   clip-path: inset(0 0 100%);
 }
 .c > *,

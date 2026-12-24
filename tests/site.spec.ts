@@ -210,6 +210,8 @@ test('the event can be cut short, and scrolling brings the page back', async ({ 
   await ready(page);
   await page.locator('.on [name=name]').fill('Ян');
   await page.keyboard.press('Enter');
+  // The focus is on the button now, and even so nothing stands in front of the house.
+  await expect(page.locator('main.on .c').first()).toHaveCSS('clip-path', /100%/);
   await page.waitForTimeout(1600);
   await page.keyboard.press('Shift');
   await expect(page.locator('main.on .c').first()).not.toHaveClass(/gone/);

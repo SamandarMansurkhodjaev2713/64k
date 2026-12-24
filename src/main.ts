@@ -103,6 +103,8 @@ const goal = (s: HTMLElement | null) =>
 
 /** Slabs roll up like blinds when their turn is over and open where they stand. */
 function blinds(): void {
+  // The keyboard focus holds a slab open, but not in front of the visitor's own event.
+  mood('ev', tour >= 0);
   for (const { a, b, pin, slab } of stops)
     slab.classList.toggle(
       'gone',
