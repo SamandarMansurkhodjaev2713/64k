@@ -101,7 +101,7 @@ export const en = {
     legend: [
       ['Height', 'The value of the byte, from 0 to 255.'],
       ['White or black quarter', 'Neighbouring parts of the file are printed in reverse.'],
-      ['Pink', 'What you touch, choose or build.'],
+      ['Pink', 'Your own bytes.'],
       ['Cars', 'Set bits. They drive in the order they stand in the file.'],
     ],
     a: 'Deploy a repo',

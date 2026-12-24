@@ -1,16 +1,16 @@
 # 64K
 
-![A city drawn in black and white dots, with a pink light under the visitor's hand. Every house is one byte of the page.](docs/media/cover.jpg)
+![A city drawn in black and white dots, with one pink house that the visitor has built. Every house is one byte of the page.](docs/media/cover.jpg)
 
 **[Open the site](https://samandarmansurkhodjaev2713.github.io/64k/)**
 
 One HTML file, at most 65,536 bytes, that downloads itself and builds a city from its own bytes. A byte is a house: its height is the value, its eight windows are the bits. 64K is an invented hosting company for small sites, and its home page is the proof.
 
-There are no libraries, fonts, pictures or styles from outside. Everything is black or white, except what the visitor touches, chooses or builds: that is pink.
+There are no libraries, fonts, pictures or styles from outside. Everything is black or white, except the visitor's own bytes: those are pink.
 
 ## What to try
 
-- Write a name on the first screen. Its bytes become a house, a wave of light runs from it over all the others, and the camera pulls back until the whole file is in view. The receipt gains a line.
+- Write a name on the first screen. Its bytes become a house, a wave of light runs from it over all the others, and the camera pulls back until the whole file is in view, and then the other 36 cities that a usual page would fill. The receipt gains a line.
 - Click any house. It rises, and a line leads to its character in the source.
 - Move the pointer: windows light up under it, stay lit for a while along the way, and the sun follows. Without a pointer the light goes where the camera looks.
 - Open the menu. It is a hex dump of the page, and the headlines in it stand at their real addresses.

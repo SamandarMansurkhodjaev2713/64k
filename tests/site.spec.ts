@@ -39,7 +39,7 @@ test.describe('the file', () => {
     expect(text.slice(text.lastIndexOf('<script>') + 8)).not.toMatch(/<script[\s/>]/);
   });
 
-  test('is black and white with one colour, and keeps it for what the visitor has touched', () => {
+  test('is black and white with one colour, and keeps it for the bytes of the visitor', () => {
     const css = text.slice(text.indexOf('<style>'), text.indexOf('</style>'));
     for (const c of css.match(/#[\da-f]{3,8}\b/gi) ?? [])
       expect(['#000', '#fff', '#fff0', '#0000', '#ff4ac4']).toContain(c);

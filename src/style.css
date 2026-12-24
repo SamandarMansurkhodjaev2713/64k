@@ -61,7 +61,7 @@ dialog {
   pointer-events: none;
   z-index: 3;
   fill: none;
-  stroke: var(--a);
+  stroke: #fff;
   stroke-width: 2;
 }
 #lead path:first-child {
@@ -168,21 +168,33 @@ header {
   background: #fff;
   border-bottom: 3px solid #000;
 }
-/* The one colour. It marks what the visitor touches, has chosen or has left behind, and
-   nothing else. Black on it reads at 7 to 1. */
+/* What is under the hand is printed in reverse. */
 .tag,
 mark,
 ::selection,
-.own,
-.log .yes,
 header [aria-current],
 tr:has(a:hover, a:focus-visible),
 .dump a:is(:hover, :focus-visible, [aria-current]) > :first-child,
 :is(a, button):not(.dump a, :disabled):is(:active, :focus-visible, :hover:not(.tap *)) {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+}
+/* What is black already turns white. */
+:is(.logo, .go > :not(.q, input)):is(:active, :focus-visible, :hover:not(.tap *)) {
+  background: var(--paper);
+  color: var(--ink);
+}
+/* The one colour. It marks the visitor's own bytes and nothing else: the name in its field, the
+   button that builds from it, the house, its line on the receipt. Black on it reads at 7 to 1. */
+.own,
+.log .yes,
+[name='name']:not(:placeholder-shown),
+[name='name']:not(:placeholder-shown) ~ button:not(.q) {
   --ink: var(--a);
   border-color: var(--a);
-  background: var(--a);
-  color: #000;
+  background: var(--a) !important;
+  color: #000 !important;
 }
 header a,
 header button,
@@ -209,14 +221,6 @@ header nav {
 .touch {
   margin-left: auto;
 }
-/* The houses at this address are lit in the same colour. */
-.at::before {
-  content: '';
-  width: 12px;
-  height: 12px;
-  margin-right: 8px;
-  background: var(--a);
-}
 
 .skip:focus {
   position: fixed;
@@ -239,6 +243,9 @@ section {
 /* After these sections the city has the screen to itself. */
 .x {
   margin-bottom: 20svh;
+}
+[data-p=''] > [id$='street'] {
+  min-height: 260svh;
 }
 [data-p=''] > [id$='file'] {
   min-height: 210svh;
@@ -317,7 +324,7 @@ h2 svg {
 .go {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 38px 12px;
   margin-top: 46px;
 }
 .go input {
@@ -403,7 +410,7 @@ input[type='range'] {
   appearance: none;
   width: 26px;
   height: 40px;
-  background: var(--a);
+  background: var(--ink);
   border: 3px solid var(--paper);
   outline: 3px solid var(--ink);
 }
@@ -411,7 +418,7 @@ input[type='range'] {
   width: 20px;
   height: 34px;
   border-radius: 0;
-  background: var(--a);
+  background: var(--ink);
 }
 input[type='checkbox'] {
   appearance: none;
@@ -422,7 +429,7 @@ input[type='checkbox'] {
   border: 3px solid var(--ink);
 }
 :checked {
-  background: conic-gradient(var(--a) 0 0) 50%/16px 16px no-repeat;
+  background: conic-gradient(var(--ink) 0 0) 50%/16px 16px no-repeat;
 }
 .k {
   margin: 0 !important;
@@ -684,9 +691,6 @@ dialog {
   /* First the house, then the offer. */
   form:has(.hint:empty) .q {
     display: none;
-  }
-  .go {
-    row-gap: 38px;
   }
   .go > * {
     flex: 1 1 auto;

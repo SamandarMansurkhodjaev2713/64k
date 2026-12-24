@@ -8,7 +8,7 @@ uniform usampler2D plots, roofs;
 out vec4 ink;
 
 const float TALL = 13., GAP = .13;
-const vec3 ALIVE = vec3(1, .29, .77);   // the one colour: lit windows of houses the visitor has touched
+const vec3 ALIVE = vec3(1, .29, .77);   // the one colour: the visitor's own bytes
 
 float hit, side;   // what the last walk met: distance, and 0 ground, 1 roof, 2 3 walls
 uvec4 plot;        // height, light, byte, quarter
@@ -89,7 +89,7 @@ void main() {
   vec3 d = normalize(fwd * lens + right * uv.x + up * uv.y);
   float k, far = 1e4;                      // k: 0 is ink, 1 is paper
   bool turned = false, alive = false;      // a quarter printed in reverse; a pixel in colour
-  float warm = 0.;                         // light that the visitor's windows throw on their neighbours
+  float warm = 0.;                         // light that the visitor's house throws on its neighbours
   if (!walk(eye, d, 300)) {
     // The disc is drawn flat on the picture: a wide lens would pull it into an egg.
     float z = dot(sun, fwd), a = z > 0. ? length(uv - vec2(dot(sun, right), dot(sun, up)) / z * lens) : 9.;
@@ -105,8 +105,7 @@ void main() {
     vec3 q = eye + d * t, n = s < 2. ? vec3(0, s == 1. ? -sign(d.y) : 1., 0) : s == 2. ? vec3(-sign(d.x), 0, 0) : vec3(0, 0, -sign(d.z));
     vec2 f = fract(q.xz);
     far = t;
-    // A wall right in front of the eyes would be one flat field of colour.
-    warm = min(.7, t * .06 - .1) - length(q.xz - lamp.xy) / lamp.z;
+    warm = .7 - length(q.xz - lamp.xy) / lamp.z;
     float lit = max(dot(n, sun), 0.), glow = float(v.g) / 255.;
     if (lit > 0. && t < 400. && walk(q + n * .004 - d * .002, sun, 90)) lit = 0.;
     uint part = v.a & 63u;
@@ -140,18 +139,23 @@ void main() {
         float y = (q.y - foot) / h * 8., w = s == 2. ? f.y : f.x;
         bool bit = (int(v.b) >> clamp(int(y), 0, 7) & 1) == 1;
         if (glow > .1) k = 1.;
-        // The other cities of a heavy page are not the visitor's.
         // Behind the wave most windows go out soon, and a few stay lit for long.
-        float w0 = passed(q.xz);
-        bool own = (v.a & 64u) > 0u && max(q.x, q.z) < 272. || w0 > 0. && w0 < wave.z * (.1 + pow(hash(float(at.x + at.y * 256)), 6.));
+        // The other cities of a heavy page are not the visitor's.
+        float w0 = passed(q.xz), l = fract(y), c = k > .3 ? 0. : 1.;
+        bool own = max(q.x, q.z) < 272. && (v.a > 127u || w0 > 0. && w0 < wave.z * (.1 + pow(hash(float(at.x + at.y * 256)), 6.)));
+        // From near a wall has storeys.
+        if (l < px * 1.5 && px < .04) k = mix(k, c, .4);
         // Farther off his windows grow, or they would be single specks of colour.
-        bool pane = abs(fract(y) - .5) < .27 + (own ? px : 0.) && abs(w - .5) < .2 + (own ? px : 0.);
+        bool pane = abs(l - .5) < .27 + (own ? px : 0.) && abs(w - .5) < .2 + (own ? px : 0.);
         rim = min(rim, h + foot - q.y);
         // From afar the whole wall of an opened house is one window.
         alive = own && (pane && bit || px > .3);
         if (alive) k = rim = 1.;
         else if (own && pane) k = 0.;
-        else if (pane) k = mix(k, bit ? (k > .3 ? 0. : 1.) : k > .3 ? k * .7 : .12, fine);
+        // Under the hand every window is as clear as print can make it.
+        else if (pane && (v.a & 64u) > 0u) k = bit ? c : 1. - c;
+        // A dark window is a frame, or a house of zeros would be a blank wall.
+        else if (pane) k = mix(k, c, fine * (bit ? 1. : abs(l - .5) > .23 - px || abs(w - .5) > .16 - px ? .55 : .1));
       }
       if (glow > .1 && s == 1.) k = 0.;
       else if (rim < px * 1.2 && fine > .3) k = s == 1. || k > .3 ? 0. : .5;

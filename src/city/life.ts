@@ -10,7 +10,7 @@ export const plots = new Uint8Array(MAX * 4);
  */
 export const roofs = new Uint8Array(512);
 for (let o = 0; o < MAX; o += 256) roofs[block(o) + 1] = o >> 8;
-/** Bytes of houses the visitor has opened or built. Their windows stay lit. */
+/** Bytes of houses the visitor has opened. Their windows stay clear. */
 export const mine = new Uint8Array(MAX);
 /** Milliseconds of light left in the houses that the visitor has only passed by. */
 const warm = new Float32Array(MAX);
@@ -36,8 +36,8 @@ export const life = {
   /** A quarter kept lit by the page that talks about it. */
   held: [-1, -1] as [number, number],
   dirty: true,
-  /** Middle and reach of the light around the visitor's hand, in world units. */
-  lamp: [80, 74, 1],
+  /** Middle and reach of the light around the visitor's house, in world units. */
+  lamp: [270, 0, 0.001],
   /** The light that runs from the visitor's new house: where from, and how far it has got. */
   wave: [0, 0, 0],
   /** The function that draws the picture. */
@@ -174,7 +174,7 @@ export function live(dt: number): boolean {
     const on = own || near || (o >= life.held[0] && o < life.held[1]);
     plots[i + 1] = on ? 255 : light[o] * 255;
     while (q < file.parts.length - 1 && o >= file.parts[q].b) q++;
-    plots[i + 3] = q | (own ? 128 : 0) | (own || near || mine[o] || warm[o] ? 64 : 0);
+    plots[i + 3] = q | (own ? 128 : 0) | (near || mine[o] || warm[o] ? 64 : 0);
     if (!moving) continue;
     const v = height(o);
     plots[i] = v;

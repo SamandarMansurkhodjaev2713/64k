@@ -42,7 +42,7 @@ export function page(t: Copy, lang: 'en' | 'ru'): string {
         `<form data-f=name novalidate><div class=go><input name=name aria-label="${t.top.label}" placeholder="${t.top.label}" maxlength=16 autocomplete=off>${button({ id: 'a5', text: t.top.go })}${button({ ...deploy('a1'), quiet: true })}</div><p class=hint role=status></p></form>` +
         p(t.top.flat, 'flat'),
     ),
-    scene('street', 'n m x', h(2, t.street.h) + p(t.street.p)),
+    scene('street', 'n l x', h(2, t.street.h) + p(t.street.p)),
     scene('plan', 'r', h(2, t.plan.h) + p(t.plan.p)),
     scene('house', lang === 'ru' ? 'l' : 'n l', h(2, t.house.h) + p(t.house.p)),
     scene('code', 'n r x', h(2, t.code.h) + p(t.code.p)),

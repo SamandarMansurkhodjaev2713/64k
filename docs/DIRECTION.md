@@ -10,19 +10,19 @@ The house stands at the edge and not in the middle of the city, because that is 
 
 ## The one colour
 
-Pink `#ff4ac4` means **yours**: what is under the hand, what is chosen, what the visitor has left behind. It has no other use, so nobody has to learn it.
+Pink `#ff4ac4` means **your bytes** and nothing else. Until a name is written the whole site is black and white, so the first pink thing on the page is made by the visitor.
 
-| Where                | What is pink                                                                                                                                  |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| City                 | Lit windows around the hand, and the light they throw on the houses next to them. Without a hand, the place the camera looks at: you are here |
-| Way                  | Windows go out one by one, up to two seconds after the hand has left                                                                          |
-| Header               | A square beside the address of that place, the page that is open                                                                              |
-| Opened byte          | Its windows for good, the line from its roof, its character in the source                                                                     |
-| Buttons, links, menu | Pressed, focused, under the pointer. At rest they are black and white                                                                         |
-| Forms                | A checked box, the handle of a slider, a finished deploy                                                                                      |
-| Receipt              | The line under the hand, and the visitor's own house                                                                                          |
+| Where        | What is pink                                                                                     |
+| ------------ | ------------------------------------------------------------------------------------------------ |
+| First screen | The field from the first letter on, and the button, which wears the skyline of the name          |
+| City         | The windows of the visitor's house, the light it throws on the ground, and the wave it sends out |
+| 37 cities    | The corner where that house stands. The wave stays inside this file, the others are not yours    |
+| Receipt      | The line with the visitor's name                                                                 |
+| Deploy       | The finished order, which has built a house too                                                  |
 
-Black on this pink reads at 7.0 to 1. Pink never carries words by itself. The light is printed with the first dots of the same matrix, so it is a tint of the print and not a film over it. The target is up to 5 % of the frame.
+What is under the hand is printed in reverse, and the windows around it become clear. A chosen byte is a white tower with a white line to its character.
+
+Black on this pink reads at 7.0 to 1. The light is printed with the first dots of the same matrix, so it is a tint of the print and not a film over it.
 
 ## Choices and reasons
 

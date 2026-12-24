@@ -12,7 +12,8 @@ const en = {
   badRepo: 'Write it as owner/name, for example you/your-site.',
   badRegion: 'Pick at least one region.',
   badByte: 'Write a number up to 65535 or an address such as 0x3A2F.',
-  built: (n: number, at: string) => `House built: ${n} byte${n > 1 ? 's' : ''} at ${at}.`,
+  built: (n: number, at: string) =>
+    `House built: ${n} byte${n > 1 ? 's' : ''} at ${at}. The usual page is 37 such cities.`,
   steps: ['Cloning', 'Building', 'Weighing index.html: 38,204\u00a0B', 'Copied to'],
   over: 'Weighing index.html: 65,537\u00a0B. Stopped at 0x10000, one byte over the limit.',
   offline: 'No answer from the repository. Nothing has changed, try again.',
@@ -35,7 +36,7 @@ const ru: Live = {
   badRegion: 'Выберите хотя бы один регион.',
   badByte: 'Напишите число до 65535 или адрес, например 0x3A2F.',
   built: (n, at) =>
-    `Дом построен: ${n} байт${/(^|[^1])[234]$/.test(String(n)) ? 'а' : ''}, адрес\u00a0${at}.`,
+    `Дом построен: ${n} байт${/(^|[^1])[234]$/.test(String(n)) ? 'а' : ''}, адрес\u00a0${at}. Обычная страница это 37\u00a0таких городов.`,
   steps: ['Клонируем', 'Собираем', 'Взвешиваем index.html: 38\u00a0204\u00a0Б', 'Скопировано:'],
   over: 'Взвешиваем index.html: 65\u00a0537\u00a0Б. Стоп на 0x10000, один байт лишний.',
   offline: 'Репозиторий не ответил. Ничего не изменилось, попробуйте ещё раз.',

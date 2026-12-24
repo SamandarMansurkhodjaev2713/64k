@@ -59,27 +59,36 @@ const near = (ph: boolean): Pose => ({
 /** All of the file in one picture, with that house in the corner nearest to the visitor. */
 const whole = (ph: boolean): Pose => ({
   ...base,
-  dist: ph ? 560 : 430,
+  dist: ph ? 760 : 430,
   yaw: -0.9,
   pitch: -0.7,
-  // Beside the slab, which comes back when the light has crossed the city.
+  // Beside the slab, which comes back when the light has crossed the city. On a phone above it:
+  // the slab is about 400 pixels high there, and the visitor's house must not end up behind it.
   sx: ph ? 0 : 0.85 * Math.min(1, innerWidth / innerHeight / 1.6),
-  sy: ph ? 0.3 : 0,
+  sy: ph ? 400 / innerHeight + 0.05 : 0,
   u: 0.9,
   v: 1.2,
 });
 
 /** Milliseconds of the visitor's event, and the moments in it. */
-export const EVENT = { near: 1100, wave: 2500, away: 2300, end: 6600 };
+export const EVENT = { near: 1100, wave: 2500, away: 2300, end: 6600, last: 9600 };
 
 /** The event: to the empty land, a look at the house going up, and away with the light. */
 export function voyage(from: Pose, t: number): Pose {
   const a = near(site.phone);
   a.yaw += (t - EVENT.away) / 9000;
   if (t < EVENT.near) return blend(from, a, ease(t / EVENT.near), 18);
-  const b = blend(a, whole(site.phone), ease((t - EVENT.away) / (EVENT.end - EVENT.away)));
+  const all = whole(site.phone);
+  let b = blend(a, all, ease((t - EVENT.away) / (EVENT.end - EVENT.away)));
+  // And on, until this file is one city of the thirty-seven that a usual page would fill.
+  if (t > EVENT.end)
+    b = blend(
+      b,
+      { ...all, ...views.many(1, site.phone), sx: all.sx, sy: all.sy },
+      ease((t - EVENT.end) / (EVENT.last - EVENT.end - 300)),
+    );
   // The night comes with the light. The camera arrives after it.
-  return { ...b, night: +(t >= EVENT.end) };
+  return { ...b, night: +(t >= EVENT.last) };
 }
 
 /**
@@ -103,17 +112,21 @@ const views: Record<string, (w: number, ph: boolean) => Partial<Pose>> = {
   street: (w, ph) => {
     const { x, z } = over(ru() ? 'russian' : 'english');
     const b = clamp(Math.floor(x / BLOCK), 0, 14);
+    // Slowly over the roofs at first, then faster and down, until the cars pass on both sides,
+    // and up again: the way to the next section leads through the houses.
+    const t = clamp((w - 0.16) / 0.64);
     return {
-      // Over the middle of an avenue, among the roofs: a Russian letter is twice as high.
+      // Over the middle of an avenue. A Russian letter is twice as high as an English one.
       x: b * BLOCK + 16.5,
-      z: z - 14 + w * 14,
-      y: ru() ? 12.4 : 6.6,
+      z: z - 16 + 60 * t * (0.3 + 0.7 * t),
+      y: 1.2 + (ru() ? 11.2 : 5.4) * (1 - ease(t / 0.75)) + 12 * ease(w * 9 - 6.3),
       // The camera turns on the spot, or a hand could push it into a wall.
       dist: 0.5,
       yaw: 0,
-      pitch: -0.2,
-      lens: ph ? 1.15 : 1.4,
-      sy: ph ? 0.45 : 0.36,
+      pitch: 0.26 * t - 0.2 - t * (1 - t),
+      lens: (ph ? 1.15 : 1.4) - 0.3 * t,
+      sx: ph ? 0 : 0.35,
+      sy: ph ? 0.45 : 0.2,
       night: 1,
       u: 0.2,
       v: 0.75,
@@ -189,7 +202,10 @@ const views: Record<string, (w: number, ph: boolean) => Partial<Pose>> = {
     v: 0.6,
   }),
   // From the end of the file the camera climbs until it sees all of it.
-  file: (w, ph) => ({ ...blend(near(ph), whole(ph), ease(w * 2.2 - 0.5)), night: 1 }),
+  file: (w, ph) => ({
+    ...blend(near(ph), { ...whole(ph), ...(ph && { dist: 620, sy: 0.2 }) }, ease(w * 2.2 - 0.5)),
+    night: 1,
+  }),
   many: (w, ph) => {
     // And higher, until it sees the other thirty-six. The last half of the way they stand still.
     const k = Math.min(1, w * 2);

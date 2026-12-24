@@ -1,5 +1,5 @@
 import './ui/glyphs.ts';
-import { byteAt, place } from './city/map.ts';
+import { byteAt } from './city/map.ts';
 import { element, file, find, hex, part, read } from './city/bytes.ts';
 import { aimSun, blend, cam, clamp, mix, ray, steer, type Pose } from './city/camera.ts';
 import { webgl, type Renderer } from './city/gl.ts';
@@ -22,7 +22,7 @@ import { pick } from './city/walk.ts';
 import type { Lang } from './content/live.ts';
 import { loop, ru, site } from './state.ts';
 import { snap, turn } from './ui/bits.ts';
-import { dress } from './ui/buttons.ts';
+import { dress, redress } from './ui/buttons.ts';
 import { $, $$, all, here, html, land, memory, on, mood, mute } from './ui/dom.ts';
 import { address, byte, deploy, enter, name, price } from './ui/forms.ts';
 import { menu } from './ui/menu.ts';
@@ -126,6 +126,8 @@ function event(): void {
   // Quick hands can be done before the first frame, when the camera stands nowhere yet.
   origin = { ...(cam.pose ?? target()) };
   tour = 0;
+  // The keyboard of a phone may have moved the page.
+  scrollTo({ top: 0, behavior: 'instant' });
   life.lodge.up = -0.7;
 }
 function calmDown(): void {
@@ -141,7 +143,7 @@ function target(): Pose {
   while (i < stops.length - 1 && y > (stops[i].b + stops[i + 1].a) / 2) i++;
   const s = stops[i];
   if (s.scene !== shown) arrive(s.scene);
-  if (stay >= 0) return closer(voyage(origin, EVENT.end));
+  if (stay >= 0) return closer(voyage(origin, EVENT.last));
   const through = (k: number) => {
     const q = stops[k];
     return clamp((y - q.a + innerHeight / 2) / (q.b - q.a + innerHeight));
@@ -219,13 +221,13 @@ function frame(now: number): void {
   to.yaw += spin;
   if (tour >= 0) {
     // By the clock: on a slow machine the event has fewer frames, but it is not longer.
-    tour += Math.min(gap, 300);
+    tour += Math.min(gap, 500);
     to = voyage(origin, tour);
     // Slow through the first streets, then faster than the camera can leave.
     const k = Math.max(0, tour - EVENT.wave) / (EVENT.end - EVENT.wave);
     life.wave = [...home(), 1600 * k ** 3];
     busy = true;
-    if (tour > EVENT.end) calmDown();
+    if (tour > EVENT.last) calmDown();
   }
   if (tour >= 0) flight = null;
   else if (flight) {
@@ -259,7 +261,7 @@ function frame(now: number): void {
   const drift = site.calm ? 0 : Math.sin(clock * 0.21) * 0.25;
   const [u, v] = hand.on ? [hand.x, hand.y] : [(to.u + drift) * wide, to.v];
   if (aimSun(u, v, site.calm ? 1 : 1 - Math.exp(-dt / 120)) > 0.004) busy = true;
-  // The light runs after the hand and never jumps.
+  // The light grows and never jumps.
   life.lamp = life.lamp.map((v, i) => mix(bright[i], v, site.calm ? 0 : Math.exp(-dt / 140)));
   const changed = grow(dt);
   if (changed) busy = true;
@@ -270,14 +272,16 @@ function frame(now: number): void {
   where();
 
   // If the card cannot keep up, the print grows coarser once and stays so: it never jumps back.
-  if (busy && gap < 200 && !flat && tour < 0) {
-    slow.ms += gap;
+  if (busy && gap < 2e3 && !flat) {
+    // One long pause is not a slow card, so no frame counts for more than this.
+    slow.ms += Math.min(gap, 200);
     slow.n++;
     const k = slow.ms / slow.n / 17;
     // The first look comes early: some machines have no graphics card at all.
     if (slow.ms > (k > 2.4 ? 600 : 2000)) {
       // By a whole pixel of the screen, or the dots would be of two sizes.
-      if (k > 1.4 && grain < 4) {
+      // The visitor's event is not disturbed unless it would turn into a slide show.
+      if (k > (tour < 0 ? 1.4 : 2.4) && grain < 4) {
         grain += Math.floor(k) / (devicePixelRatio || 1);
         size();
       }
@@ -292,7 +296,7 @@ function frame(now: number): void {
 /** The readout: address of the house under the hand, or else in the middle of the picture. */
 let under = -1;
 let asked = 0;
-/** Where the light under the hand is going. */
+/** How far the light of the visitor's house is to reach. */
 let bright = life.lamp;
 function where(): void {
   if ((clock - asked < 0.08 && !site.calm) || !file.text) return;
@@ -309,14 +313,11 @@ function where(): void {
   }
   // Windows light up around it, and stay lit for a while along the way it has gone.
   if (tour < 0 && p.dist < 200) touch(under, clamp(p.dist / 6, 2, 7));
-  // From high above the light lies on what is the visitor's: his house, and then this very page.
-  bright =
-    p.dist > 999
-      ? [136, 136, 330]
-      : [
-          ...(tour >= 0 || p.dist > 200 ? home() : place(under)),
-          1.7 * Math.sqrt(Math.max(p.dist, 7)),
-        ];
+  // The only light with a colour comes from the house that the visitor has built.
+  bright = [
+    ...home(),
+    life.lodge.bytes.length ? Math.max(1.7 * Math.sqrt(p.dist), p.dist / 9) : 0.001,
+  ];
   const e = here('.at');
   const text = (file.approx ? '≈ ' : '') + hex(Math.max(0, site.byte < 0 ? under : site.byte));
   if (e.textContent !== text) e.textContent = text;
@@ -588,7 +589,9 @@ on(document, 'click', (e) => {
   }
 });
 on(document, 'input', (e) => {
-  if ((e.target as Element).closest('[data-f=price]')) price();
+  const f = (e.target as Element).closest('form');
+  if (f?.dataset.f === 'price') price();
+  if (f?.dataset.f === 'name') redress($('button', f));
 });
 on(document, 'submit', (e) => {
   mute(e);

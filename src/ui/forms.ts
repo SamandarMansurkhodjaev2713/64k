@@ -73,6 +73,7 @@ export function enter(name: string): void {
     if (e.closest('table')) e.textContent = number(file.weight + n);
   for (const e of $$('[data-n=free]'))
     if (e.closest('table')) e.textContent = number(MAX - file.weight - n);
+  for (const e of $$<HTMLInputElement>('[name=name]')) e.value = name;
   for (const e of $$('[role=status]')) {
     const { lang } = e.closest('.w') as HTMLElement;
     e.textContent = live[lang as Lang].built(n, hex(life.lodge.at));
