@@ -50,8 +50,8 @@ export const plan = (e: HTMLElement, br = '|') =>
 
 /** Replaces the look of every headline, and leaves its text for screen readers. */
 export function letter(root: ParentNode): void {
-  for (const e of root.querySelectorAll<HTMLElement>('h1,h2,.logo')) {
+  root.querySelectorAll<HTMLElement>('h1,h2,.logo').forEach((e) => {
     const lines = plan(e);
     e.innerHTML = `<span class=v>${plan(e, '')}</span>${pen(lines)}`;
-  }
+  });
 }

@@ -14,6 +14,7 @@ There are no libraries, fonts, pictures or styles from outside. Everything is bl
 - Click any house. It rises, and a line leads to its character in the source.
 - Move the pointer: windows light up under it, stay lit for a while along the way, and the sun follows. Without a pointer the light goes where the camera looks.
 - Open the menu. It is a hex dump of the page, and the headlines in it stand at their real addresses.
+- Turn the sound on with the ♪ in the header. The hum is the block of 256 bytes under the camera, every house under the pointer has its note, and your name is a tune.
 - Drag sideways, with a mouse or a finger. The city turns, then swings back.
 - Open `#/0x3A2F`, or any other address up to the end of the file.
 
@@ -59,6 +60,7 @@ The last whole block of 256 bytes always stays free: that is the land for the vi
 | `src/city/camera.ts`, `scenes.ts` | The flight, the bank, a view for each section                                         |
 | `src/ui/pen.ts`, `glyphs.ts`      | The typeface, drawn from strokes                                                      |
 | `src/ui/bits.ts`                  | The change of language, bit by bit                                                    |
+| `src/ui/sound.ts`                 | Hum, notes and echo, all made of the file's bytes with Web Audio                      |
 | `src/ui/`                         | Source panel, hex menu, buttons, forms                                                |
 | `src/content/`                    | English and Russian, written separately                                               |
 
@@ -68,28 +70,30 @@ Addresses use the hash because a static host has exactly one real address here. 
 
 ## Measurements
 
-MacBook Pro with M1 Pro, Chromium, local server, 23 December 2026.
+MacBook Pro with M1 Pro, Chromium in a visible window on a 120 Hz screen, local server, 24 December 2026. “Phone” is 390×844 with the processor slowed four times, on the same machine.
 
-|                                                                       | Before       | Now                                          |
-| --------------------------------------------------------------------- | ------------ | -------------------------------------------- |
-| Size of the file                                                      | 50,626 bytes | 64,358 bytes                                 |
-| Sent with gzip                                                        |              | 26 KB                                        |
-| Largest contentful paint, 1440×900                                    | 240 ms       | 68 ms                                        |
-| The same on emulated 4G with the processor slowed four times, 390×844 |              | 224 to 348 ms                                |
-| Scrolling on a 120 Hz screen, frames per second                       | 120          | 120, slowest 5 % of frames 8.8 ms and longer |
-| Scrolling without a graphics card (SwiftShader), frames per second    | about 13     | 40 to 57                                     |
-| Layout shift                                                          | 0.002        | 0.0004                                       |
+|                                                         | Desktop           | Phone                              |
+| ------------------------------------------------------- | ----------------- | ---------------------------------- |
+| Size of the file                                        | 65,221 bytes      |                                    |
+| Sent with gzip                                          | 28 KB             |                                    |
+| Largest contentful paint                                | 104 ms            | 296 ms                             |
+| Scrolling the home page: median, 95 %, slowest          | 8.3, 9.2, 9.4 ms  | 8.3, 9.2, 17.4 ms                  |
+| The house, the wave and the way out to 37 cities, 9.6 s | 8.3, 9.2, 16.6 ms | 8.3, 9.2, 58 ms, one frame over 25 |
+| Way in: slowest frame                                   | 42 ms             | 108 ms                             |
+| Opening the menu: slowest frame                         | 9 ms              | 76 ms                              |
+| Changing the language: until the first letters          | 80 ms             | 192 ms                             |
+| Layout shift                                            | 0                 | 0                                  |
 
-“Before” is the previous version of the page, measured without compression. Where two numbers stand, two runs differed. The 120 frames were measured in a visible window, the paint times and the software renderer in a headless one.
+The speeds are those of the previous release, 65,268 bytes; this one has not been measured yet.
 
-Largest contentful paint is taken before any scrolling. If a script scrolls the page, the browser goes on counting, because a script is not a person, and later headlines are reported as the largest paint: 8.3 s in such a run.
-
-Without a graphics card the first text appears after 1.2 to 2.1 s. In that mode the city is coarse in flight and sharp when the camera rests.
+The desktop paint time is from three loads without scrolling: 116, 104 and 104 ms. The headline is drawn as a path, so the browser counts the largest piece of text. When a script scrolls the page the browser goes on counting and reports the wall of source code six seconds later.
 
 ## Checked and not checked
 
 `npm run check` runs in Chromium, WebKit and an iPhone-sized WebKit: the way to a finished deploy by mouse and by keyboard, form errors, both languages, the 404 page, a subfolder, no WebGL, reduced motion, forbidden storage, no JavaScript, axe on ten pages, console errors, sideways scroll at eight sizes.
 
-Not checked: real phones, Firefox, screen readers used by a person, and the page on GitHub Pages itself.
+The page on GitHub Pages is byte for byte the file that was built.
+
+Not checked: real phones, Firefox, screen readers used by a person, and machines without a graphics card since the name moved to the first screen.
 
 Direction, motion and critique are in [`docs/`](docs). Sources are in [`CREDITS.md`](CREDITS.md).

@@ -12,6 +12,7 @@ export const en = {
   menu: 'Menu',
   where: 'Address under the camera',
   touch: 'Touch the city',
+  sound: 'Sound',
   release: 'Back to the text',
 
   top: {
@@ -20,7 +21,7 @@ export const en = {
     label: 'Your name',
     go: 'Build',
     a: 'Deploy a repo',
-    flat: 'No WebGL here, so this is the plan of the city: one dot for one byte.',
+    flat: 'No WebGL here, so this is the city as a plan: a dot for a byte.',
   },
   street: {
     h: 'You are standing|in this text',
@@ -103,6 +104,7 @@ export const en = {
       ['White or black quarter', 'Neighbouring parts of the file are printed in reverse.'],
       ['Pink', 'Your own bytes.'],
       ['Cars', 'Set bits. They drive in the order they stand in the file.'],
+      ['Sound', 'The same bytes, played. Empty land is silent.'],
     ],
     a: 'Deploy a repo',
   },

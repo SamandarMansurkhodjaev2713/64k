@@ -35,40 +35,42 @@ Black on this pink reads at 7.0 to 1. The light is printed with the first dots o
 | Quarters are printed in negative by turns                                      | Two colours give depth when they swap at a border. A lit window on a dark wall also reads better than a dark window on a light one                                       |
 | Headlines are drawn from strokes in the file, small text is Helvetica or Arial | The own typeface costs 1,166 bytes and holds both alphabets. At 18 to 27 pixels a system grotesque is easier to read                                                     |
 | One slab per screen on a sixteen-column grid, and it stands still              | The city is built in sixteens, so the text is too. The page scrolls the camera, not the words                                                                            |
-| No sound                                                                       | The city is made of paper and ink                                                                                                                                        |
+| Sound is made of the file too, and is silent until its button is pressed       | The hum is the 256 bytes of the block under the camera, read round and round. The echo is the whole file, dying away. Every answer is a few bytes played as notes        |
+| The city stands on still black water                                           | A page has an edge, and beyond it there is nothing of ours to show. In the water the same houses stand once more, so an empty edge becomes the deepest part of the print |
+| A fast camera prints with larger dots                                          | A page in a hurry has fewer bits. The first dots of the way in are sixteen times larger, and they grow finer while the bytes arrive                                      |
 
 ## Storyboard, desktop
 
-| Section                       | Camera                                                                                                                        | Print                            |
-| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
-| Every byte is a house         | Over the roofs of the stylesheet, horizon in view, sun behind the pointer, light under the hand                               | Day                              |
-| You are standing in this text | Between the roofs of the text that is being read, looking along its avenue to the moon                                        | Night                            |
-| Sixteen by sixteen            | Straight down on the plan, with one block of 256 bytes lit                                                                    | Day                              |
-| Eight windows, one letter     | One house at full height, its neighbours bow; a line leads to the character in the source                                     | Night in English, day in Russian |
-| Lights on means running       | Low banked turn over the script, streets lit by running functions                                                             | Night                            |
-| Downtown speaks Russian       | From outside the city, aslant and almost level with the ground, sun at the viewer's shoulder: Cyrillic towers beside the slab | Day                              |
-| The receipt                   | Above a long avenue, flying along it; cars are set bits                                                                       | Night                            |
-| The whole file                | In front of the visitor's house, or of the empty land, and up until all of the file is in the picture                         | Night                            |
-| The usual page is 37 of these | Up again, turning, until all 37 lie like stamps on a sheet, this page in the light                                            | Day                              |
-| Prices                        | A model of the visitor's own page weight, one city per 64 KiB                                                                 | Day                              |
-| Docs                          | A low circle over the script, a plan, the avenue                                                                              | Night, day, night                |
-| Deploy                        | The far side of the lot, where the name of the repository builds a house, and loses it if the page is too heavy               | Night                            |
-| 404                           | The plot 0x194, cleared in front of the visitor                                                                               | Night                            |
+| Section                       | Camera                                                                                                          | Print                            |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------- | -------------------------------- |
+| Every byte is a house         | Low over the water, along the Cyrillic towers and against the sun. Later: in front of the visitor's own house   | Day                              |
+| You are standing in this text | Between the roofs of the text that is being read, looking along its avenue to the moon                          | Night                            |
+| Sixteen by sixteen            | Straight down on the plan, with one block of 256 bytes lit                                                      | Day                              |
+| Eight windows, one letter     | One house at full height, its neighbours bow; a line leads to the character in the source                       | Night in English, day in Russian |
+| Lights on means running       | Low banked turn over the script, streets lit by running functions                                               | Night                            |
+| Downtown speaks Russian       | Where the two languages meet: over the low white English roofs to a black wall of towers twice as high          | Day                              |
+| The receipt                   | Above a long avenue, flying along it; cars are set bits                                                         | Night                            |
+| The whole file                | In front of the visitor's house, or of the empty land, and up until all of the file is in the picture           | Night                            |
+| The usual page is 37 of these | Up again, turning, until all 37 lie like stamps on a sheet, this page in the light                              | Day                              |
+| Prices                        | A model of the visitor's own page weight, one city per 64 KiB                                                   | Day                              |
+| Docs                          | A low circle over the script, a plan, the avenue                                                                | Night, day, night                |
+| Deploy                        | The far side of the lot, where the name of the repository builds a house, and loses it if the page is too heavy | Night                            |
+| 404                           | The plot 0x194, cleared in front of the visitor                                                                 | Night                            |
 
 ## Storyboard, phone
 
 The phone is a sheet with a caption. The words have the lowest third, from edge to edge: a headline and one or two sentences. They stand still while the city moves above them, and between them the city has the whole screen.
 
-1. The headline and the field for a name. The offer to deploy comes after the house is built.
+1. Towers, their reflection and a black sun, and below them the headline and the field for a name. The offer to deploy comes after the house is built, and from then on that house stands in this picture.
 2. Among the roofs of the text, the moon at the end of the avenue. Then a flight with no words.
 3. The plan, one block of it lit.
 4. One tall house from the pavement to the top of the screen. The source panel opens with a tap.
 5. The street of the function that draws the picture. Then a flight with no words.
-6. The towers of the Russian text.
+6. Low English roofs and the towers of the Russian text behind them.
 7. The receipt, without the column titles, over its avenue.
 8. The visitor's house, the whole file, 37 files. Two screens of this have no words.
 
-A finger moved sideways turns the scene, and windows light up under it. Up and down belong to the scroll. A tap opens a byte. On a wide screen “Touch the city” also gives the plan to the hand: drag and zoom.
+A tablet held upright gets this storyboard too, with larger text. A finger moved sideways turns the scene, and windows light up under it. Up and down belong to the scroll. A tap opens a byte. On a wide screen “Touch the city” also gives the plan to the hand: drag and zoom.
 
 ## Models
 

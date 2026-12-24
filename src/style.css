@@ -3,12 +3,13 @@
   --paper: #fff;
   --g: 6.25vw;
   --m: calc(var(--g) / 2);
-  --a: #ff4ac4;
   --f: Menlo, Consolas, monospace;
   background: #fff;
 }
 * {
   box-sizing: border-box;
+  margin: 0;
+  padding: 0;
 }
 html {
   scrollbar-width: none;
@@ -16,14 +17,16 @@ html {
   -webkit-text-size-adjust: 100%;
 }
 body {
-  margin: 0;
   font:
-    clamp(19px, 1.7vw, 27px) / 1.36 Helvetica,
+    clamp(19px, min(1.7vw, 2.8vh), 27px) / 1.36 Helvetica,
     Arial,
     sans-serif;
   color: var(--ink);
 }
 [hidden],
+.err:empty,
+.hint:empty,
+html:not(.js) header button,
 html:not(.nogl) .flat,
 .js main:not(.on),
 .js .w:not(.on) {
@@ -42,7 +45,6 @@ td,
 .log,
 .dump {
   font-family: var(--f);
-  font-variant-numeric: tabular-nums;
 }
 #city,
 #lead,
@@ -56,6 +58,12 @@ dialog {
   image-rendering: pixelated;
   object-fit: cover;
   z-index: -1;
+}
+/* Until the shader is ready there is a print of the same dots, sixteen times too large. */
+.js #city {
+  background:
+    linear-gradient(#fff 50%, #0000 0),
+    repeating-conic-gradient(#000 0 25%, #fff 0 50%) 0 / 48px 48px;
 }
 #lead {
   pointer-events: none;
@@ -85,22 +93,20 @@ dialog {
   padding: 0 10px;
   font: 700 17px/26px var(--f);
 }
-/* On the first visit the slab with the words is the last house to land. */
-@keyframes land {
+/* On the first visit the print comes up line by line, from the first paint of the page. */
+@keyframes rise {
   0% {
-    transform: translateY(-120vh);
-  }
-  65% {
-    transform: none;
-  }
-  80% {
-    transform: translateY(-14px);
+    clip-path: inset(100% 0 0);
   }
 }
-.in [id$='/'] .c {
-  animation: land 0.5s 0.8s ease-in both;
+.in #city {
+  animation: rise 0.4s steps(8);
 }
+button,
+dialog,
+fieldset,
 ::backdrop {
+  border: 0;
   background: none;
 }
 :focus-visible {
@@ -127,9 +133,6 @@ button {
 }
 button {
   min-height: 44px;
-  padding: 0;
-  border: 0;
-  background: none;
   font: inherit;
   cursor: pointer;
 }
@@ -137,22 +140,13 @@ button {
 main {
   overflow-x: clip;
 }
-dd {
-  margin: 0;
-}
 .hint,
 .at,
 td,
-.log,
-header a,
-header button,
-.skip {
+.log {
   font-size: max(18px, 0.84em);
 }
 /* Without the script both languages are read one after the other, with nothing that needs it. */
-html:not(.js) header button {
-  display: none;
-}
 html:not(.js) :is(header, section) {
   position: static;
   min-height: 0;
@@ -163,16 +157,16 @@ header {
   z-index: 4;
   inset: 0 0 auto;
   display: flex;
-  padding: env(safe-area-inset-top) max(var(--m), env(safe-area-inset-right)) 0
-    max(var(--m), env(safe-area-inset-left));
+  padding: 0 max(var(--m), env(safe-area-inset-right)) 0 max(var(--m), env(safe-area-inset-left));
   background: #fff;
-  border-bottom: 3px solid #000;
+  border-bottom: 3px solid;
 }
 /* What is under the hand is printed in reverse. */
 .tag,
 mark,
 ::selection,
 header [aria-current],
+[aria-pressed='true'],
 tr:has(a:hover, a:focus-visible),
 .dump a:is(:hover, :focus-visible, [aria-current]) > :first-child,
 :is(a, button):not(.dump a, :disabled):is(:active, :focus-visible, :hover:not(.tap *)) {
@@ -191,9 +185,9 @@ tr:has(a:hover, a:focus-visible),
 .log .yes,
 [name='name']:not(:placeholder-shown),
 [name='name']:not(:placeholder-shown) ~ button:not(.q) {
-  --ink: var(--a);
-  border-color: var(--a);
-  background: var(--a) !important;
+  --ink: #ff4ac4;
+  border-color: var(--ink);
+  background: var(--ink) !important;
   color: #000 !important;
 }
 header a,
@@ -202,7 +196,9 @@ header button,
   display: flex;
   align-items: center;
   min-height: 44px;
-  padding: 0 14px;
+  padding: 0 1vw;
+  font-size: max(18px, 0.84em);
+  font-weight: 700;
   background: #fff;
   color: #000;
   text-decoration: none;
@@ -237,17 +233,21 @@ section {
   align-items: flex-start;
   pointer-events: none;
 }
-[data-p=''] > section {
-  min-height: 150svh;
+section:not(:only-child) {
+  min-height: 165svh;
+}
+/* The first slab is there from the start, so its section is longer. */
+section:first-child:not(:only-child) {
+  min-height: 175svh;
 }
 /* After these sections the city has the screen to itself. */
 .x {
   margin-bottom: 20svh;
 }
-[data-p=''] > [id$='street'] {
+[id$='street'][id] {
   min-height: 260svh;
 }
-[data-p=''] > [id$='file'] {
+[id$='file'][id] {
   min-height: 210svh;
 }
 .m {
@@ -259,7 +259,6 @@ section {
 [id$='pricing'] {
   flex-direction: column;
   justify-content: flex-end;
-  align-items: flex-start;
 }
 .c + .c {
   margin-top: -3px;
@@ -267,12 +266,17 @@ section {
   padding-top: 0;
 }
 /* One slab per screen. The screen is sixteen columns wide, like a block of the city. */
+.c,
+.go .q,
+.go :disabled,
+input {
+  background: var(--paper);
+  color: var(--ink);
+}
 .c {
   pointer-events: auto;
-  color: var(--ink);
   width: max(340px, var(--n, 6) * var(--g));
   padding: 22px 24px 24px;
-  background: var(--paper);
   border: 3px solid;
   position: relative;
   clip-path: inset(-40px);
@@ -281,10 +285,6 @@ section {
 .gone:not(:has(:focus-visible)),
 .ev .gone {
   clip-path: inset(0 0 100%);
-}
-.c > *,
-form > * {
-  margin: 0;
 }
 .c > p,
 form > p {
@@ -326,7 +326,7 @@ h2 svg {
   display: flex;
   flex-wrap: wrap;
   gap: 38px 12px;
-  margin-top: 46px;
+  margin-top: calc(1em + 22px);
 }
 .go input {
   flex: 1 1 7em;
@@ -345,10 +345,6 @@ h2 svg {
   color: var(--paper);
   text-decoration: none;
 }
-.go .q {
-  background: var(--paper);
-  color: var(--ink);
-}
 .go small {
   white-space: nowrap;
   font: max(16px, 0.7em) var(--f);
@@ -364,16 +360,13 @@ h2 svg {
   transform-origin: bottom;
   transition: transform 0.16s steps(4);
 }
-.go :hover > .sky,
-.go :focus-visible > .sky {
+.go :is(:hover, :focus-visible) > .sky {
   transform: scaleY(1.4);
 }
-.go :is(a, button):active {
+:is(a, button):active {
   transform: translateY(3px);
 }
 .go :disabled {
-  background: var(--paper);
-  color: var(--ink);
   border-style: dashed;
   cursor: progress;
 }
@@ -381,7 +374,7 @@ h2 svg {
 label,
 legend {
   display: block;
-  margin-top: 14px !important;
+  margin-top: 14px;
 }
 input:not([type='checkbox'], [type='range']) {
   width: 100%;
@@ -389,8 +382,6 @@ input:not([type='checkbox'], [type='range']) {
   padding: 0 14px;
   border: 3px solid;
   border-radius: 0;
-  background: var(--paper);
-  color: var(--ink);
   font: inherit;
 }
 input::placeholder {
@@ -426,15 +417,14 @@ input[type='checkbox'] {
   flex: none;
   width: 26px;
   height: 26px;
-  margin: 0;
-  border: 3px solid var(--ink);
+  border: 3px solid;
 }
 :checked {
   background: conic-gradient(var(--ink) 0 0) 50%/16px 16px no-repeat;
 }
 .k {
-  margin: 0 !important;
-  display: flex;
+  margin: 0 20px 0 0;
+  display: inline-flex;
   align-items: center;
   gap: 12px;
   min-height: 44px;
@@ -443,8 +433,6 @@ input[type='checkbox'] {
 }
 fieldset {
   margin-top: 14px;
-  border: 0;
-  padding: 0;
 }
 fieldset button {
   margin-right: 20px;
@@ -455,26 +443,19 @@ fieldset button {
   order: 1;
   flex: 100%;
 }
-.err:empty,
-.hint:empty {
-  display: none;
-}
 form output {
   float: right;
   margin-left: 20px;
 }
 table {
   width: 100%;
-  margin-top: 14px !important;
+  margin-top: 14px;
   border-collapse: collapse;
 }
 th {
   text-align: left;
   font-weight: 400;
 }
-header a,
-header button,
-.skip,
 .lede,
 .go a,
 .go button,
@@ -518,7 +499,6 @@ dt {
   border: 3px solid;
 }
 .log p {
-  margin: 0;
   padding: 3px 16px;
 }
 .log .yes,
@@ -541,7 +521,7 @@ form:has(+ .log:not([hidden])) > :not(.go) {
   width: min(620px, 100vw - 2 * var(--m) - max(340px, 6 * var(--g)) - 12px);
   background: #fff;
   color: #000;
-  border: 3px solid #000;
+  border: 3px solid;
   font-size: 18px;
 }
 .l.src {
@@ -551,7 +531,7 @@ form:has(+ .log:not([hidden])) > :not(.go) {
 .src div {
   display: flex;
   align-items: center;
-  border-bottom: 3px solid #000;
+  border-bottom: 3px solid;
 }
 .src p {
   margin: 0 auto 0 12px;
@@ -559,10 +539,9 @@ form:has(+ .log:not([hidden])) > :not(.go) {
 .src button {
   min-width: 44px;
   padding: 0 12px;
-  border-left: 3px solid #000;
+  border-left: 3px solid;
 }
 .src pre {
-  margin: 0;
   padding: 8px 12px;
   overflow: hidden;
   font: inherit;
@@ -572,13 +551,13 @@ form:has(+ .log:not([hidden])) > :not(.go) {
   outline: 3px solid #000;
 }
 
+/* What is behind the sheet does not move. */
+html:has([open]) {
+  overflow: hidden;
+}
 dialog {
   max-width: none;
   max-height: none;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: none;
   color: #fff;
 }
 .dump {
@@ -589,7 +568,6 @@ dialog {
   font-size: 16px;
 }
 .dump > * {
-  margin: 0;
   padding: 0 var(--m);
   background: #000;
   transform-origin: top;
@@ -649,14 +627,28 @@ dialog {
   cursor: grab;
 }
 
-@media (max-width: 760px) {
+/* A low window, or a phone on its side: the slab has to fit into what is left of the height. */
+@media (max-height: 600px) {
+  body {
+    font-size: 16px;
+  }
+  section {
+    padding-top: 56px;
+  }
+  .c {
+    padding: 14px 20px;
+  }
+}
+
+@media (max-width: 760px), (orientation: portrait) {
   :root {
     --m: 16px;
   }
   body {
-    font-size: 18px;
+    font-size: max(18px, 2.6vw);
   }
   header nav,
+  .snd span,
   .touch {
     display: none;
   }
@@ -668,7 +660,7 @@ dialog {
   section {
     padding: 48px 0 0;
   }
-  [data-p=''] > section {
+  section:not(:only-child) {
     min-height: 130svh;
   }
   .x {
@@ -742,7 +734,7 @@ dialog {
   .at {
     display: none;
   }
-  .lang {
+  .snd {
     margin-left: auto;
   }
 }

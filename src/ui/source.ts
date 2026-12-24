@@ -5,9 +5,10 @@ import { MAX, place, spot, TALL } from '../city/map.ts';
 import { right } from '../city/scenes.ts';
 import { live } from '../content/live.ts';
 import { loop, site } from '../state.ts';
-import { $, land, make, on, mood, mute } from './dom.ts';
+import { $, land, make, mood, mute, on, put } from './dom.ts';
+import { sing } from './sound.ts';
 
-const box = make('aside', 'src');
+const box = put(make('aside', 'src'));
 box.hidden = true;
 box.innerHTML =
   '<div><p aria-live=polite></p><button>←</button><button>→</button><button></button></div><pre tabindex=0></pre>';
@@ -17,20 +18,20 @@ let back: HTMLElement | null = null;
 /** Opens the source on a byte, raises its house and leads a line between the two. */
 export function open(o: number, focus = false): void {
   ran(open);
-  if (!box.isConnected) document.body.append(box);
-  const t = live[site.lang];
+  const t = live[site.tongue];
   const [prev, next, shut] = box.querySelectorAll('button');
   prev.ariaLabel = t.prev;
   next.ariaLabel = t.next;
   shut.textContent = t.close;
-  box.lang = site.lang;
-  site.byte = clamp(o, 0, MAX - 1);
-  const i = tell(site.byte);
+  box.lang = site.tongue;
+  site.chosen = clamp(o, 0, MAX - 1);
+  const i = tell(site.chosen);
   life.sel = [i.a, i.z];
+  sing(B.subarray(i.a, i.z));
   mine.fill(1, i.a, i.z);
   life.rise = Math.min(life.rise, 0.3);
   const what = i.empty ? t.free : (t.names[B[i.a]] ?? `“${i.char}”`);
-  $('p', box).textContent = `${hex(site.byte)}  ${B[site.byte]}  ${what}`;
+  $('p', box).textContent = `${hex(site.chosen)}  ${B[site.chosen]}  ${what}`;
   if (box.hidden) back = document.activeElement as HTMLElement;
   box.hidden = false;
   mood('read', true);
@@ -70,7 +71,7 @@ export function shut(refocus = false): void {
   if (box.hidden) return;
   box.hidden = true;
   mood('read', false);
-  site.byte = -1;
+  site.chosen = -1;
   lead.innerHTML = '';
   if (refocus) land(back);
   loop.wake();
@@ -91,13 +92,13 @@ on(box, 'keydown', (e) => {
 });
 /** Walks by whole characters sideways and by streets of sixteen up and down. */
 function step(d: number): void {
-  const i = tell(site.byte);
-  open(d === 1 ? i.z : d === -1 ? i.a - 1 : site.byte + d);
+  const i = tell(site.chosen);
+  open(d === 1 ? i.z : d === -1 ? i.a - 1 : site.chosen + d);
 }
 
 /** The line from the roof to the marked character, redrawn with every frame of the city. */
 export function tether(): void {
-  if (box.hidden || site.byte < 0 || !end) {
+  if (box.hidden || site.chosen < 0 || !end) {
     if (lead.firstChild) lead.innerHTML = '';
     return;
   }

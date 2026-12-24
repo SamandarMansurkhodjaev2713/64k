@@ -113,5 +113,5 @@ export function project(x: number, y: number, z: number, w: number, h: number) {
   if (depth < 0.05) return null;
   const X = (dot(cam.right) / depth) * p.lens + p.sx;
   const Y = (dot(cam.up) / depth) * p.lens + p.sy;
-  return [w / 2 + (X * h) / 2, h / 2 - (Y * h) / 2, depth] as const;
+  return [w / 2 + (X * h) / 2, h / 2 - (Y * h) / 2] as const;
 }

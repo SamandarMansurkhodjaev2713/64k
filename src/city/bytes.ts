@@ -14,6 +14,8 @@ export const file = {
   lines: [0],
   /** True when the page could not fetch itself, so its numbers are only close. */
   approx: false,
+  /** True when the address was wrong. */
+  lost: false,
 };
 
 const dec = new TextDecoder();
@@ -25,6 +27,7 @@ const dec = new TextDecoder();
 export async function read(arrived: () => void): Promise<void> {
   try {
     const r = await fetch(location.href.split('#')[0], { cache: 'force-cache' });
+    file.lost = !r.ok;
     const stream = r.body?.getReader();
     if (!stream) throw 0;
     for (;;) {

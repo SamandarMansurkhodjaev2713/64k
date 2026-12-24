@@ -2,8 +2,9 @@ import { encode } from '../city/bytes.ts';
 import { ran } from '../city/life.ts';
 import { live } from '../content/live.ts';
 import { play, site } from '../state.ts';
-import { $, $$, all, make } from './dom.ts';
+import { $, $$, all, make, put } from './dom.ts';
 import { plan, trace } from './pen.ts';
+import { sing } from './sound.ts';
 
 /**
  * Text on its way to other text. Every letter keeps the high bits of the old one and has
@@ -35,7 +36,7 @@ export function seen(): HTMLElement[] {
   });
 }
 function words(e: Element): Text[] {
-  const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
+  const w = document.createTreeWalker(e, 4); // text only
   const out: Text[] = [];
   while (w.nextNode()) {
     const n = w.currentNode as Text;
@@ -52,7 +53,7 @@ export const snap = () => {
   };
 };
 
-const voice = make('p', 'v');
+const voice = put(make('p', 'v'));
 voice.role = 'status';
 let hurry: (() => void) | null = null;
 
@@ -73,22 +74,23 @@ export function turn(was: ReturnType<typeof snap>, name: string): void {
   tag.ariaHidden = 'true';
   const boxes = slabs.slice(1);
   boxes[0]?.append(tag);
-  for (const e of boxes) e.style.height = `${e.offsetHeight}px`;
+  boxes.forEach((e) => (e.style.height = `${e.offsetHeight}px`));
+  sing(encode(name), 0.05, 0.06);
   let step = -1;
   const show = (t: number) => {
     // Fourteen steps are enough for eleven bits, and the lines are laid out only that often.
-    const k = Math.ceil(t * 14);
+    // The first of them is there in the very frame of the click.
+    const k = Math.ceil(t * 14) || 1;
     if (k === step) return;
     step = k;
-    for (const w of nodes) w.n.data = between(w.a, w.b, k / 14);
-    for (const h of heads) h.p.setAttribute('d', trace(between(h.a, h.b, k / 14)).d);
-    tag.textContent = `${count(was.text)} → ${count(nodes.map((w) => w.n.data))}${live[site.lang].b}`;
+    nodes.forEach((w) => (w.n.data = between(w.a, w.b, k / 14)));
+    heads.forEach((h) => h.p.setAttribute('d', trace(between(h.a, h.b, k / 14)).d));
+    tag.textContent = `${count(was.text)} → ${count(nodes.map((w) => w.n.data))}${live[site.tongue].b}`;
     if (k === 14) {
       hurry = null;
-      for (const e of boxes) e.style.height = '';
+      boxes.forEach((e) => (e.style.height = ''));
       setTimeout(() => tag.remove(), 1400);
-      if (!voice.isConnected) document.body.append(voice);
-      voice.lang = site.lang;
+      voice.lang = site.tongue;
       voice.textContent = name;
     }
   };

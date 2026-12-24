@@ -32,7 +32,7 @@ export const life = {
   sel: [-1, -1] as [number, number],
   rise: 0,
   /** The visitor's house on the vacant lot. */
-  lodge: { at: MAX, bytes: new Uint8Array(0), up: 0 },
+  lodge: { at: MAX, bytes: [] as ArrayLike<number>, up: 0 },
   /** A quarter kept lit by the page that talks about it. */
   held: [-1, -1] as [number, number],
   dirty: true,
@@ -40,6 +40,8 @@ export const life = {
   lamp: [270, 0, 0.001],
   /** The light that runs from the visitor's new house: where from, and how far it has got. */
   wave: [0, 0, 0],
+  /** Pixels in one dot of the print: 1 at rest, more while the camera flies. */
+  haste: 1,
   /** The function that draws the picture. */
   brush: null as Fn | null,
 };
@@ -62,7 +64,11 @@ export function clear(a: number, b: number): void {
   works.push({ a, b, t: 0, rebuild: false });
 }
 export function restore(): void {
-  for (const w of works) if (!w.rebuild) Object.assign(w, { rebuild: true, t: DOWN });
+  for (const w of works)
+    if (!w.rebuild) {
+      w.rebuild = true;
+      w.t = DOWN;
+    }
 }
 
 /** Points at some bytes. Nothing is redrawn while the hand stays on the same house. */

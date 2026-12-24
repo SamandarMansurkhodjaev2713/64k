@@ -9,15 +9,16 @@ import { ru } from '../src/content/ru.ts';
 
 const LIMIT = 65536;
 /** The source panel cuts lines around the chosen byte, so they may be long, but not endless. */
-const LINE = 480;
+const LINE = 1200;
 const at = (p: string) => new URL('../' + p, import.meta.url);
 const size = (s: string) => new TextEncoder().encode(s).length;
 
-/** Names inside the shader that nobody outside it uses, longest first. */
-const SHORT =
-  'ALIVE alive warm dot_ foot high lift roof turned grown bayer steps along paved plot cell edge walk hash side road glow part fine line pane front TALL GAP in_ far lit rim hit way car top passed'.split(
+/** Words of the shader language. Every other name in the shader is ours and may be short. */
+const GLSL = new Set(
+  'define float vec2 vec3 vec4 ivec2 uvec2 uvec4 int uint bool usampler2D uniform const out precision highp void main return if else for continue true false sin cos exp log pow abs min max mix sign step smoothstep clamp floor fract mod dot length normalize equal texelFetch gl_FragCoord roofs D'.split(
     ' ',
-  );
+  ),
+);
 
 /** Where each value sits in the shader's array D, in the order `gl.ts` sends them. */
 const PLACE: Record<string, string> = {
@@ -34,12 +35,23 @@ const PLACE: Record<string, string> = {
   cities: '[7].y',
   built: '[7].z',
   land: '[8].x',
+  coarse: '[8].y',
   lamp: '[9]',
   wave: '[10]',
 };
 
 /** Words of the language itself that repeat too often to be written out. */
-const TERSE = { float: 'F', vec3: 'V', vec2: 'W', ivec2: 'I', uvec4: 'U' };
+const TERSE = 'float vec3 vec2 ivec2 uvec4 smoothstep floor fract texelFetch'.split(' ');
+
+/** Single letters first, then pairs. Lower case belongs to the variables of the shader itself. */
+const LETTERS = 'ABCEFGHIJKLMNOPQRSTUVWXYZ';
+const names = [
+  ...LETTERS,
+  'u',
+  '_',
+  ...[...LETTERS].map((c) => c + '_'),
+  ...[...LETTERS].map((c) => c + '0'),
+];
 
 /** The shader without comments, spaces and long names. It stands in the page as one string. */
 function shader(): string {
@@ -51,15 +63,19 @@ function shader(): string {
     .replace(/ ?([{}();,=+\-*/<>?:&|!^%]) ?/g, '$1')
     .replace(/\bres\.y\b/g, 'D[5].y')
     .replace(/(?<!\.)\b[a-z]+\b/g, (w) => (w in PLACE ? 'D' + PLACE[w] : w))
-    .replace(/(?<!precision highp )\b\w+\b/g, (w) => TERSE[w as keyof typeof TERSE] ?? w)
-    .replace(/\b[A-Za-z_]+\b/g, (w) => {
-      const i = SHORT.indexOf(w);
-      return i < 0 ? w : 'Z' + String.fromCharCode(65 + i + (i > 25 ? 6 : 0));
-    })
-    .replace(/(.{70,110}?[;{}])/g, '$1\n')
     .trim();
-  const words = Object.entries(TERSE).map(([k, v]) => `#define ${v} ${k}\n`);
-  return `${version}\n${words.join('')}${code}`;
+  // The most frequent names get the shortest ones.
+  const count = new Map<string, number>();
+  for (const [w] of code.matchAll(/(?<![.\w])[A-Za-z_]\w+/g))
+    if (!GLSL.has(w) || TERSE.includes(w)) count.set(w, (count.get(w) ?? 0) + 1);
+  const order = [...count].sort((a, b) => b[1] - a[1]).map(([w]) => w);
+  const to = (w: string) => names[order.indexOf(w)] ?? w;
+  const words = TERSE.map((w) => `#define ${to(w)} ${w}\n`);
+  const body = code
+    .replace(/(?<![.\w]|precision highp )[A-Za-z_]\w+/g, to)
+    .replace(/(.{300,400}?[;{}])/g, '$1\n')
+    .trim();
+  return `${version}\n${words.join('')}${body}`;
 }
 
 /** Short Russian words and numbers must not hang at the end of a line. */
@@ -96,19 +112,33 @@ export async function make(): Promise<string> {
     legalComments: 'inline',
     // Our own property names, none of which the browser or a string knows.
     mangleProps:
-      /^(phone|calm|built|held|rise|approx|rebuild|parts|hand|page|root|scene|pose|bank|hot|sel|dirty|yaw|pitch|dist|lens|night|cities|lines|calls|badName|badRepo|badRegion|badByte|units|steps|offline|busy|names|weight|lodge|wake|again|empty|range|text|bytes|acts|still|eye|fwd|sun|char|free|prev|next|over|bit|rows|right|roll|side|head)$/,
+      /^(phone|calm|built|held|rise|approx|rebuild|parts|hand|page|root|scene|pose|bank|hot|sel|dirty|yaw|pitch|dist|lens|night|cities|lines|calls|badName|badRepo|badRegion|badByte|units|steps|offline|busy|names|weight|lodge|wake|again|empty|range|text|bytes|acts|still|eye|fwd|sun|char|free|prev|next|over|bit|rows|right|roll|side|head|brush|haste|lamp|bare|slab|chosen|tongue|sheet|jump|wave|near|away|loud|lost)$/,
     lineLimit: LINE,
     define: { FRAG: 'FRAG' },
   });
   // A second pass finds what the first one leaves. The marks of the quarters survive it.
   // `Math.` is written some ninety times, so its functions get names of their own.
   const used = new Set<string>();
-  const short = js.outputFiles[0].text.replace(/\bMath\.(\w+)/g, (_, k) => {
-    used.add(k);
-    return `$${k}`;
-  });
+  const short = js.outputFiles[0].text
+    .replace(/(?<![.\w])(innerHeight|innerWidth|devicePixelRatio)\b/g, 'window.$1')
+    .replace(/\bMath\.(\w+)/g, (_, k) => {
+      used.add(k);
+      return `$${k}`;
+    });
   const own = [...used].map((k) => `${k}:$${k}`).join();
-  const { code = '' } = await minify(`const{${own}}=Math;${short}`, {
+  // The browser's own long names are written once and looked up by a short one after that.
+  const often = [...new Set(short.match(/(?<=\.)[a-z]\w{4,}/gi))].filter((k) => {
+    const times = short.split(new RegExp(`\\.${k}\\b`)).length - 1;
+    return times * (k.length - 3) > k.length + 10;
+  });
+  const terse = short.replace(/(\?)?\.([a-z]\w{4,})\b/gi, (whole, q, k) =>
+    often.includes(k) ? `${q ? '?.' : ''}[_${k}]` : whole,
+  );
+  // The same for the few globals that stand in the script everywhere.
+  const world = ['document', 'window', 'location'];
+  const global = new RegExp(`(?<![.\\w"'\`-])(${world.join('|')})\\b(?!["'\`:-])`, 'g');
+  const keys = `const[${world.map((k) => '$' + k)}]=[${world}],[${often.map((k) => '_' + k)}]="${often.join(' ')}".split(" ");`;
+  const { code = '' } = await minify(`const{${own}}=Math;${keys}${terse.replace(global, '$$$1')}`, {
     ecma: 2020,
     toplevel: true,
     compress: {
@@ -121,18 +151,21 @@ export async function make(): Promise<string> {
     },
     format: { comments: /^!=/, max_line_len: LINE },
   });
-  const head = `<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>${en.title}</title>
+  const head = `<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name=color-scheme content=light><title>${en.title}</title>
 <meta name=description content="Hosting for small sites. This page is a city built from its own bytes.">
 `;
   // The plots around 0x194 stay low on purpose: that is where the 404 page stands.
   const lot = `<!--0x194 is kept empty`.padEnd(0x1d0 - size(head) - 3) + '-->\n';
-  const icon = `<link rel=icon href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath d='M0 0h8v8H7V4H6v4H5V2H3v6H2V5H1v3H0z'/%3E%3C/svg%3E">\n`;
+  const icon = `<link rel=icon href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'><path d='M0 0h8v8H7V4H6v4H5V2H3v6H2V5H1v3H0z'/></svg>">\n`;
   const lead = '<canvas id=city aria-hidden=true></canvas><svg id=lead aria-hidden=true></svg>\n';
   const body = (t: Copy, lang: 'en' | 'ru') => page(t, lang) + '\n';
   const raw = `${head}${lot}${icon}<!--=styles--><style>${css.code
     .trim()
     .replace(/--(i|p)(nk|aper)\b/g, '--$1')
-    .replace(/(--\w): /g, '$1:')}</style>
+    .replace(/(--\w): /g, '$1:')
+    // Only plus and minus need their spaces inside calc().
+    .replace(/ ([*/]) /g, '$1')
+    .replace(/, /g, ',')}</style>
 <!--=english--><body>${lead}${body(en, 'en')}<!--=russian-->${body(tie(ru), 'ru')}<script>/*!=shader*/const FRAG=\`${shader()}\`;
 ${code.trim()}</script>`;
 

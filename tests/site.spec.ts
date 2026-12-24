@@ -20,8 +20,13 @@ test.beforeEach(({ page }) => {
 });
 test.afterEach(({ page }) => expect(problems.get(page)).toEqual([]));
 
-/** The city is ready when the buttons know their own weight. */
-const ready = (page: Page) => expect(page.locator('.on [data-b] small').first()).toBeAttached();
+/** The city is ready when the buttons know their own weight and the slabs have made room for it. */
+const ready = async (page: Page) => {
+  await expect(page.locator('.on [data-b] small').first()).toBeAttached();
+  await page.evaluate(
+    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+  );
+};
 
 test.describe('the file', () => {
   test('fits into 65,536 bytes and leaves room for a house', () => {
@@ -97,7 +102,7 @@ test('a heavy page is stopped, and an outage is explained', async ({ page }) => 
   await ready(page);
   for (const [repo, answer] of [
     ['ann/heavy', 'one byte over'],
-    ['offline/site', 'Nothing has changed'],
+    ['offline/site', 'Try again'],
   ]) {
     const go = page.locator('[data-b=end1]');
     await page.locator('#enrepo').fill(repo);
@@ -137,6 +142,84 @@ test('keyboard: menu, address, source, back', async ({ page, isMobile }) => {
   await expect(page.locator('.src')).toBeHidden();
 });
 
+test('a laptop window shows the first slab of every page whole', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'it is about a window 780 pixels high');
+  await page.setViewportSize({ width: 1440, height: 780 });
+  for (const path of ['', 'docs', 'deploy', '404', 'ru/', 'ru/docs', 'ru/deploy', 'ru/404']) {
+    await page.goto('about:blank');
+    await page.goto(`./#/${path}`);
+    await ready(page);
+    const slab = page.locator('main.on .c').first();
+    await expect(slab, path).not.toHaveClass(/gone/);
+    const { bottom } = await box(page, 'main.on section:first-child .c:first-child');
+    expect(bottom, path).toBeLessThanOrEqual(780);
+  }
+  // It does not leave at the first move of the wheel.
+  await page.goto('./#/docs');
+  await ready(page);
+  await page.evaluate(() => scrollTo(0, 200));
+  await page.waitForTimeout(400);
+  await expect(page.locator('main.on .c').first()).not.toHaveClass(/gone/);
+});
+
+test('sound starts with its own button, is remembered, and stops when nobody looks', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const made: AudioContext[] = [];
+    Object.assign(window, { made });
+    const Real = window.AudioContext;
+    window.AudioContext = class extends Real {
+      constructor() {
+        super();
+        made.push(this);
+      }
+    };
+  });
+  const made = () => page.evaluate(() => (window as unknown as { made: unknown[] }).made.length);
+  await page.goto('./#/');
+  await ready(page);
+  const button = page.locator('.on .snd');
+  await page.locator('main.on h1').click();
+  expect(await made()).toBe(0);
+  await expect(button).toHaveAttribute('aria-pressed', 'false');
+  await button.click();
+  await expect(button).toHaveAttribute('aria-pressed', 'true');
+  expect(await made()).toBe(1);
+  await page.reload();
+  await ready(page);
+  // The choice is kept, but a page may not start to play on its own.
+  await expect(button).toHaveAttribute('aria-pressed', 'true');
+  expect(await made()).toBe(0);
+  await button.click();
+  await expect(button).toHaveAttribute('aria-pressed', 'true');
+  await button.click();
+  await expect(button).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('a far section is there at once, with nothing in between', async ({ page }) => {
+  await page.goto('./#/');
+  await ready(page);
+  await page.waitForTimeout(1200);
+  const jump = (to: string) =>
+    page.evaluate(async (to) => {
+      const seen = new Set<number>();
+      const a = document.createElement('a');
+      a.href = to;
+      document.body.append(a);
+      a.click();
+      const t0 = performance.now();
+      while (performance.now() - t0 < 1500) {
+        await new Promise(requestAnimationFrame);
+        seen.add(Math.round(scrollY));
+      }
+      return seen.size;
+    }, to);
+  // The old place and the new one, and nothing between them.
+  expect(await jump('#/many')).toBeLessThanOrEqual(2);
+  await expect(page.locator('[id="/many"] .c')).toBeInViewport();
+});
+
 test('the menu opens at real addresses', async ({ page }) => {
   await page.goto('./#/');
   await ready(page);
@@ -174,7 +257,8 @@ test('the menu fits every width, and nothing lies on its headlines', async ({ pa
 });
 
 test('the source panel leaves the words of its section free', async ({ page }) => {
-  for (const width of [768, 1000, 1440]) {
+  // A window higher than it is wide has the layout of a phone: there the house rises without a panel.
+  for (const width of [840, 1000, 1440]) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto('about:blank');
     await page.goto('./#/ru/house');
@@ -251,9 +335,44 @@ test('unknown addresses lead to the empty plot', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toContainText('0x194');
   const res = await page.goto('./no/such/page');
   expect(res?.status()).toBe(404);
-  // The same file under a wrong path is still the whole site.
+  // The same file under a wrong path is still the whole site, and it knows that the path was wrong.
   await ready(page);
-  await expect(page.locator('html')).toHaveClass(/js/);
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('0x194');
+  await page.locator('.on [data-b=ene1]').click();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Every byte');
+  await page.goto('./ru/no/such/page');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('0x194');
+});
+
+test('back and reload return to the line that was left', async ({ page }) => {
+  await page.goto('./#/');
+  await ready(page);
+  await page.evaluate(() => scrollTo(0, innerHeight * 4));
+  const y = await page.evaluate(() => scrollY);
+  await page.waitForTimeout(400);
+  await page.reload();
+  await ready(page);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeCloseTo(y, -1);
+  await page.evaluate(() => (location.hash = '#/docs'));
+  await expect(page.locator('main.on')).toHaveAttribute('data-p', 'docs');
+  await page.goBack();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeCloseTo(y, -1);
+});
+
+test('turning the screen keeps the section', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'only a phone turns');
+  await page.goto('./#/centre');
+  await ready(page);
+  await page.waitForTimeout(500);
+  const slab = page.locator('[id="/centre"] .c');
+  await expect(slab).toBeInViewport();
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.waitForTimeout(500);
+  await expect(slab).toBeInViewport();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(500);
+  await expect(slab).toBeInViewport();
 });
 
 test('a section has its own address on any page', async ({ page }) => {
@@ -283,6 +402,32 @@ test('the city can be taken in hand and a click opens a byte', async ({ page, is
   await page.locator('.src button').nth(2).click();
   await page.locator('.on .touch').click();
   await expect(page.locator('html')).not.toHaveClass(/free/);
+});
+
+test('two frames of the same moment do not blind the city', async ({ page }) => {
+  // A browser may give one time to two frames. Divided by nothing, the print once stayed white.
+  await page.addInitScript(() => {
+    const next = window.requestAnimationFrame.bind(window);
+    let n = 0;
+    let last = 0;
+    window.requestAnimationFrame = (f) => next((t) => f((last = ++n % 5 ? t : last)));
+  });
+  await page.goto('./#/plan');
+  await ready(page);
+  await page.waitForTimeout(1500);
+  const png = (await page.locator('#city').screenshot()).toString('base64');
+  const black = await page.evaluate(async (png) => {
+    const img = new Image();
+    img.src = `data:image/png;base64,${png}`;
+    await img.decode();
+    const c = document.createElement('canvas');
+    c.width = c.height = 200;
+    const g = c.getContext('2d') as CanvasRenderingContext2D;
+    g.drawImage(img, 0, 0, 200, 200);
+    const { data } = g.getImageData(0, 0, 200, 100);
+    return data.filter((v, i) => i % 4 === 0 && v < 128).length / 20000;
+  }, png);
+  expect(black).toBeGreaterThan(0.15);
 });
 
 test('the city comes back after the graphics card has been away', async ({ page }) => {
@@ -324,15 +469,15 @@ test('a hand turns the scene sideways, and only a click opens a byte', async ({
   await page.mouse.up();
   await expect(at).not.toHaveText(was ?? '');
   await expect(page.locator('.src')).toBeHidden();
-  if (isMobile) await page.touchscreen.tap(width / 2, height * 0.4);
-  else await page.mouse.click(width * 0.3, height * 0.5);
+  // WebKit for Linux sends no click after the tap of a test, so the click is sent by itself.
+  await page.mouse.click(width * (isMobile ? 0.5 : 0.3), height * (isMobile ? 0.4 : 0.5));
   await expect(page.locator('.src')).toBeVisible();
 });
 
 test('a slab is either whole or rolled up, wherever the page stops', async ({ page }) => {
   await page.goto('./#/');
   await ready(page);
-  // The first slab falls from the sky on a first visit.
+  // The first visit has a way in, and this is not about it.
   await page.waitForTimeout(1600);
   const cut = await page.evaluate(async () => {
     const bad: string[] = [];
@@ -425,11 +570,11 @@ test('the language changes in place: scroll, form and history stay', async ({ pa
   await ready(page);
   await page.evaluate(() => ((window as unknown as { same: boolean }).same = true));
   await page.locator('#enbyte').fill('Ann');
-  await page.locator('.on [data-lang]').click();
+  await page.locator('.on .lang').click();
   await expect(page).toHaveURL(/#\/ru\/byte$/);
   await expect(page.locator('#rubyte')).toHaveValue('Ann');
   await expect(page.locator('#rubyte')).toBeInViewport();
-  await expect(page.locator('.on [data-lang]')).toBeFocused();
+  await expect(page.locator('.on .lang')).toBeFocused();
   await expect(page.locator('.tag')).toContainText('→');
   await expect(page.locator('[role=status][lang=ru]')).toHaveText('Русский');
   await expect(page.locator('.on [data-b=ruc2]')).toContainText('Найти');
@@ -443,7 +588,7 @@ test('the language changes in place: scroll, form and history stay', async ({ pa
 test('the menu can be turned back halfway and returns the focus', async ({ page }) => {
   await page.goto('./#/');
   await ready(page);
-  const button = page.locator('.on [data-menu]');
+  const button = page.locator('.on .menu');
   await button.click();
   await expect(button).toHaveAttribute('aria-expanded', 'true');
   await page.waitForTimeout(150);

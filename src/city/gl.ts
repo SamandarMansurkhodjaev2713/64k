@@ -1,3 +1,4 @@
+import { mute, on } from '../ui/dom.ts';
 import { cam, type Pose } from './camera.ts';
 import { life, plots, ran, roofs } from './life.ts';
 
@@ -44,28 +45,27 @@ export function webgl(canvas: HTMLCanvasElement, frag: string, woke: () => void)
       gl.attachShader(program, s);
     });
     gl.linkProgram(program);
-    for (const unit of [1, 0]) {
+    [1, 0].forEach((unit) => {
       gl.activeTexture(33984 + unit);
       gl.bindTexture(TEXTURE_2D, gl.createTexture());
       gl.texParameteri(TEXTURE_2D, 10240, NEAREST);
       gl.texParameteri(TEXTURE_2D, 10241, NEAREST);
       if (unit) gl.texStorage2D(TEXTURE_2D, 1, RG8UI, 16, 16);
       else gl.texStorage2D(TEXTURE_2D, 1, RGBA8UI, 256, 256);
-    }
+    });
   }
   function ready(): boolean {
     if (place || gl.isContextLost()) return !!place;
     if (quick && !gl.getProgramParameter(program, COMPLETION_STATUS)) return false;
-    if (!gl.getProgramParameter(program, LINK_STATUS))
-      throw new Error(gl.getProgramInfoLog(program) ?? '');
+    if (!gl.getProgramParameter(program, LINK_STATUS)) throw gl.getProgramInfoLog(program);
     gl.useProgram(program);
     place = gl.getUniformLocation(program, 'D');
     gl.uniform1i(gl.getUniformLocation(program, 'roofs'), 1);
     return true;
   }
   // Without this the browser would never give the context back.
-  canvas.addEventListener('webglcontextlost', (e) => e.preventDefault());
-  canvas.addEventListener('webglcontextrestored', () => {
+  on(canvas, 'webglcontextlost', mute);
+  on(canvas, 'webglcontextrestored', () => {
     setup();
     life.dirty = true;
     woke();
@@ -84,7 +84,7 @@ export function webgl(canvas: HTMLCanvasElement, frag: string, woke: () => void)
     gl.texSubImage2D(TEXTURE_2D, 0, 0, 0, 256, 256, RGBA_INTEGER, UNSIGNED_BYTE, plots);
     // The order is the one PLACE has in the build script.
     [cam.eye, cam.right, cam.up, cam.fwd, cam.sun].forEach((v, i) => data.set(v, i * 3));
-    data.set([w, h, p.lens, p.sx, p.sy, p.night, time, p.cities, life.built, land], 15);
+    data.set([w, h, p.lens, p.sx, p.sy, p.night, time, p.cities, life.built, land, life.haste], 15);
     data.set([...life.lamp, ...life.wave], 27);
     gl.uniform3fv(place, data);
     gl.drawArrays(4, 0, 3);

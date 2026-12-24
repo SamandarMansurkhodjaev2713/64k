@@ -4,10 +4,11 @@ import { SITE, MAX } from '../city/map.ts';
 import { live, type Lang } from '../content/live.ts';
 import { loop, ru, site } from '../state.ts';
 import { raze } from './buttons.ts';
+import { sing } from './sound.ts';
 import { $, $$, all, here, land, make, memory } from './dom.ts';
 
 export const number = (n: number, digits = 0) =>
-  n.toLocaleString(ru() ? 'ru-RU' : 'en-US', {
+  n.toLocaleString(site.tongue, {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
   });
@@ -16,7 +17,7 @@ const field = (form: HTMLFormElement, name: string) => $<HTMLInputElement>(`[nam
 
 function complain(form: HTMLFormElement, name: string, text: string): boolean {
   const input = field(form, name);
-  const id = site.lang + name + '-e';
+  const id = site.tongue + name + '-e';
   let err = document.getElementById(id);
   if (!err) {
     // The line for complaints is written the first time there is something to complain about.
@@ -28,7 +29,10 @@ function complain(form: HTMLFormElement, name: string, text: string): boolean {
   }
   err.textContent = text;
   if (name !== 'reg') input.ariaInvalid = text ? 'true' : null;
-  if (text) input.focus();
+  if (text) {
+    input.focus();
+    sing([30, 0]);
+  }
   return !text;
 }
 
@@ -36,7 +40,7 @@ function complain(form: HTMLFormElement, name: string, text: string): boolean {
 export function price(): void {
   ran(price);
   const f = here<HTMLFormElement>('[data-f=price]');
-  const t = live[site.lang];
+  const t = live[site.tongue];
   const get = (n: string) => +field(f, n).value;
   const kb = Math.max(1, Math.round(10 ** (get('w') / 25)));
   const visits = Math.round(10 ** (get('v') / 10) / 10) * 10;
@@ -54,7 +58,7 @@ export function price(): void {
     s: `${number(mb / 1000 ** unit, unit ? 1 : 0)} ${t.units[unit]}`,
     m: ru() ? `${euro} €` : `€${euro}`,
   };
-  for (const e of all('[data-o]')) e.textContent = out[e.dataset.o ?? ''];
+  all('[data-o]').forEach((e) => (e.textContent = out[e.dataset.o ?? '']));
   $$('input', f).forEach((e, i) => (e.ariaValueText = i ? out.v : out.w));
   loop.wake();
 }
@@ -62,49 +66,49 @@ export function price(): void {
 /** The visitor's house goes on the receipt and takes its bytes from the empty land. */
 export function enter(name: string): void {
   const n = encode(name).length;
-  for (const row of $$('.own')) {
+  $$('.own').forEach((row) => {
     const cells = row.children;
     row.hidden = !n;
     $('span', row).textContent = name;
     cells[1].textContent = hex(life.lodge.at);
     cells[2].textContent = String(n);
-  }
-  for (const e of $$('[data-n=size]'))
-    if (e.closest('table')) e.textContent = number(file.weight + n);
-  for (const e of $$('[data-n=free]'))
-    if (e.closest('table')) e.textContent = number(MAX - file.weight - n);
-  for (const e of $$<HTMLInputElement>('[name=name]')) e.value = name;
-  for (const e of $$('[role=status]')) {
+  });
+  const sum = file.weight + n;
+  $$('[data-n]').forEach((e) => (e.textContent = number(e.dataset.n ? MAX - sum : sum)));
+  $$<HTMLInputElement>('[name=name]').forEach((e) => (e.value = name));
+  // The voice that names the language stands outside of both of them.
+  $$('.w [role=status]').forEach((e) => {
     const { lang } = e.closest('.w') as HTMLElement;
     e.textContent = live[lang as Lang].built(n, hex(life.lodge.at));
-  }
+  });
 }
 
 /** Returns true when there is something to build. */
 export function name(form: HTMLFormElement): boolean {
   ran(name);
   const v = field(form, 'name').value.trim();
-  if (!complain(form, 'name', v ? '' : live[site.lang].badName)) return false;
+  if (!complain(form, 'name', v ? '' : live[site.tongue].badName)) return false;
   settle(v);
   if (site.calm) life.lodge.up = 1;
   memory.set('64k-name', v);
   enter(v);
   // The keyboard of a phone goes away, and the button keeps the focus.
   land($('button', form));
+  // Its own few notes, one with every floor that goes up.
+  sing(life.lodge.bytes, 0.1, 0.13, site.calm ? 0 : 1.1);
   loop.wake();
   return true;
 }
 
 /** Accepts 14895, 14,895 and 0x3A2F. Returns -1 when there is no such address. */
 export function address(s: string): number {
-  const v = s.trim().replace(/[\s,]/g, '');
-  const n = /^0x[\da-f]+$/i.test(v) ? parseInt(v, 16) : /^\d+$/.test(v) ? +v : -1;
-  return n < MAX ? n : -1;
+  const v = s.replace(/[\s,]/g, '');
+  return /^(0x[\da-f]+|\d+)$/i.test(v) && +v < MAX ? +v : -1;
 }
 
 export function byte(form: HTMLFormElement): number {
   const n = address(field(form, 'byte').value);
-  complain(form, 'byte', n < 0 ? live[site.lang].badByte : '');
+  complain(form, 'byte', n < 0 ? live[site.tongue].badByte : '');
   return n;
 }
 
@@ -117,7 +121,7 @@ const wait = (ms: number) => new Promise((ok) => setTimeout(ok, site.calm ? 0 : 
  */
 export async function deploy(form: HTMLFormElement): Promise<void> {
   ran(deploy);
-  const t = live[site.lang];
+  const t = live[site.tongue];
   const go = $<HTMLButtonElement>('[data-b]', form);
   const label = go.firstChild as Text;
   const log = here('.log');
@@ -174,6 +178,7 @@ export async function deploy(form: HTMLFormElement): Promise<void> {
       restore();
     } else {
       for (const r of regions) await say(`${t.steps[3]} ${r}`);
+      sing(bytes, 0.05);
       await say(t.done, 'yes');
     }
   }

@@ -3,41 +3,64 @@ import { ran } from '../city/life.ts';
 import { live } from '../content/live.ts';
 import { loop, play, ru, site } from '../state.ts';
 import { between } from './bits.ts';
-import { $, $$, all, here, land, make, on, mute } from './dom.ts';
+import {
+  $,
+  $$,
+  all,
+  aside,
+  go,
+  here,
+  land,
+  landed,
+  make,
+  mute,
+  on,
+  OVER,
+  PRESS,
+  put,
+} from './dom.ts';
 import { pen, plan, trace } from './pen.ts';
+import { sing } from './sound.ts';
 
-const box = make('dialog', 'n');
+const box = put(make('dialog', 'n'));
 let lines: Animation[] = [];
-let goal: string | null = null;
 
-const expand = (yes: boolean) => (here('.menu').ariaExpanded = String((site.menu = yes)));
+const expand = (yes: boolean) => (here('.menu').ariaExpanded = String((site.sheet = yes)));
 
 /** The dump folds back line by line from wherever it is, and the camera comes down again. */
 async function close(to?: string | null): Promise<void> {
-  goal = to ?? goal;
-  if (!site.menu) return;
+  // The page changes under the sheet, and the sheet folds back from the new place.
+  if (to) go(to);
+  if (!site.sheet) return;
   expand(false);
+  sing([170, 130, 90, 50], 0.04, 0.06);
   site.still = false;
   loop.wake();
-  for (const a of lines) {
+  lines.forEach((a) => {
     a.updatePlaybackRate(1.7);
     a.reverse();
-  }
+  });
   await Promise.all(lines.map((a) => a.finished));
   box.close();
   // Safari does not focus a button when it is clicked, so the dialog has nothing to give back.
-  if (goal) location.hash = goal;
-  else land(here('.menu'));
+  land(to ? landed : here('.menu'));
 }
 on(box, 'click', (e) => {
   const t = (e.target as Element).closest('a,button');
-  if (!t || e.metaKey || e.ctrlKey || e.shiftKey) return;
+  if (aside(e)) return;
   mute(e);
-  void close(t.getAttribute('href'));
+  // A click past the lines closes the sheet too.
+  void close(t?.getAttribute('href'));
 });
 on(box, 'cancel', (e) => {
   mute(e);
   void close();
+});
+// Pushed up or down with a finger, the sheet folds too.
+let from = 0;
+on(box, PRESS, (e) => (from = e.clientY));
+on(box, 'touchend', (e) => {
+  if (Math.abs(e.changedTouches[0].clientY - from) > 60) void close();
 });
 
 /** One street, or two on a wide screen, as a line of a hex dump. */
@@ -51,7 +74,7 @@ function row(o: number, base: string, n: number): string {
 /** The menu is the file itself: a dump that opens at the address of every chapter's headline. */
 export function menu(): void {
   ran(menu);
-  const t = live[site.lang];
+  const t = live[site.tongue];
   /** A narrow page writes every headline in two lines. */
   const two = innerWidth < 1100;
   const base = ru() ? '#/ru/' : '#/';
@@ -75,7 +98,7 @@ export function menu(): void {
   );
   // All headlines share one scale, set by the longest of them.
   const widest = Math.max(...chapters.map((c) => trace(c.rows).width));
-  box.lang = site.lang;
+  box.lang = site.tongue;
   box.ariaLabel = here('.menu').textContent;
   box.innerHTML = `<div class=dump style=--x:${widest};--h:${two ? 0.4 : 0.78}vh><p><button>${t.close}</button></p>${chapters
     .map(
@@ -84,10 +107,9 @@ export function menu(): void {
         Array.from({ length: Math.min(rows, 5) }, (_, i) => row(c.at + i * n, base, n)).join(''),
     )
     .join('')}<i></i></div>`;
-  if (!box.isConnected) document.body.append(box);
   box.showModal();
+  sing([50, 90, 130, 170], 0.04, 0.06);
   expand(true);
-  goal = null;
   // A line hangs on the one above it, like a sheet folded along every line, and falls open.
   lines = site.calm
     ? []
@@ -99,15 +121,14 @@ export function menu(): void {
       );
   loop.wake();
   // Once the sheet covers the city there is nothing to draw behind it.
-  void Promise.all(lines.map((a) => a.finished)).then(() => (site.still = site.menu));
+  void Promise.all(lines.map((a) => a.finished)).then(() => (site.still = site.sheet));
   if (site.calm) return;
-  for (const e of $$('.big', box)) {
+  $$('.big', box).forEach((e) => {
     const o = parseInt(e.textContent, 16);
     const to = e.dataset.h ?? '';
     const cells = [...B.subarray(o, o + to.length)].map((b) => b.toString(16)).join('');
     const read = () =>
       play(420, (t) => $('path', e).setAttribute('d', trace(between(cells, to, t)).d));
-    on(e, 'pointerenter', read);
-    on(e, 'focus', read);
-  }
+    on(e, OVER, read);
+  });
 }

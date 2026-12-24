@@ -1,10 +1,9 @@
 #version 300 es
 precision highp float;
 precision highp int;
-precision highp usampler2D;
 // Everything the page tells the shader. The build writes each name as its place in the array.
 uniform vec3 D[11];
-uniform usampler2D plots, roofs;
+uniform highp usampler2D plots, roofs;
 out vec4 ink;
 
 const float TALL = 13., GAP = .13;
@@ -38,7 +37,7 @@ bool walk(vec3 p, vec3 d, int steps) {
     vec2 b = floor(q.xz / 17.), k = floor(b / 17.), l = b - k * 17.;
     // The seventeenth block is a green belt between two copies of the file.
     float grown = clamp(cities - k.y * 6. - k.x, 0., 1.);
-    bool in_ = k.x >= 0. && k.y >= 0. && k.x < 6. && l.x < 16. && l.y < 16. && grown > 0.;
+    bool in_ = min(k.x, k.y) >= 0. && k.x < 6. && max(l.x, l.y) < 16. && grown > 0.;
     uvec2 roof = texelFetch(roofs, ivec2(l), 0).rg;
     // Bytes land in the order they stand in the file: the second channel is the block's own number.
     float age = (built - float(roof.g) * 256.) / 24000.;
@@ -47,7 +46,7 @@ bool walk(vec3 p, vec3 d, int steps) {
     if (q.y > top && q.y + d.y * s > top) { t += s; continue; }
     if (!in_) { hit = -p.y / d.y; side = 0.; paved = true; plot = uvec4(0, 0, 0, 63); return true; }
     vec2 c = floor(q.xz), m = c - b * 17.;
-    paved = m.x > 15. || m.y > 15.;
+    paved = max(m.x, m.y) > 15.;
     cell = ivec2(l * 16. + m);
     plot = paved ? uvec4(0, 0, 0, texelFetch(plots, ivec2(l * 16. + min(m, 15.)), 0).a & 63u) : texelFetch(plots, cell, 0);
     float h = float(plot.r) / 255. * TALL * grown;
@@ -85,26 +84,40 @@ float bayer(ivec2 p) {
 }
 
 void main() {
-  vec2 uv = (gl_FragCoord.xy * 2. - res) / res.y - shift;
-  vec3 d = normalize(fwd * lens + right * uv.x + up * uv.y);
-  float k, far = 1e4;                      // k: 0 is ink, 1 is paper
+  // The faster the camera, the larger the dots: a page in a hurry has fewer bits.
+  ivec2 fc = ivec2(gl_FragCoord.xy / coarse);
+  vec2 uv = ((vec2(fc) + .5) * coarse * 2. - res) / res.y - shift;
+  vec3 d = normalize(fwd * lens + right * uv.x + up * uv.y), o = eye;
+  float k, far = 1e4, wet = 1., trip = 0.; // k: 0 is ink, 1 is paper
   bool turned = false, alive = false;      // a quarter printed in reverse; a pixel in colour
+  bool line = false;                       // a line of the engraving on the water
   float warm = 0.;                         // light that the visitor's house throws on its neighbours
-  if (!walk(eye, d, 300)) {
+  bool got = walk(o, d, 300);
+  if (got && plot.a == 63u) {
+    // The city stands in still water, and there is another below. The reflection is cut the way
+    // engravers cut it: a line of sky between two lines of city, wider and wider towards the eye.
+    trip = hit;
+    o += d * hit;
+    wet = min(1., .1 + 1.1 * pow(1. - abs(d.y), 3.));
+    d.y = -d.y;
+    line = fract(log(dot(o - eye, fwd)) * 7. + time * .2 + sin(o.x + o.z + time) * .2) < .3;
+    got = !line && walk(o, d, 150);
+  }
+  if (!got) {
     // The disc is drawn flat on the picture: a wide lens would pull it into an egg.
-    float z = dot(sun, fwd), a = z > 0. ? length(uv - vec2(dot(sun, right), dot(sun, up)) / z * lens) : 9.;
+    float z = dot(sun, fwd), a = line ? 9. : trip > 0. ? length(d - sun) * lens : z > 0. ? length(uv - vec2(dot(sun, right), dot(sun, up)) / z * lens) : 9.;
     k = 1.02 - .2 * exp(-max(d.y, 0.) * 16.) - .5 * exp(-a * 3.6);
     turned = wave.z > 400.;
     if (a < .125) k = 0.;
     else if (a < .15) k = 1.;
   } else {
-    float s = side, t = hit, h = high, foot = lift, px = t / (res.y * .5 * lens);
+    float s = side, t = hit, h = high, foot = lift, px = (t + trip) * coarse / (res.y * .5 * lens);
     bool road = paved;
     uvec4 v = plot;
     ivec2 at = cell;
-    vec3 q = eye + d * t, n = s < 2. ? vec3(0, s == 1. ? -sign(d.y) : 1., 0) : s == 2. ? vec3(-sign(d.x), 0, 0) : vec3(0, 0, -sign(d.z));
+    vec3 q = o + d * t, n = s < 2. ? vec3(0, s == 1. ? -sign(d.y) : 1., 0) : s == 2. ? vec3(-sign(d.x), 0, 0) : vec3(0, 0, -sign(d.z));
     vec2 f = fract(q.xz);
-    far = t;
+    far = t + trip;
     warm = .7 - length(q.xz - lamp.xy) / lamp.z;
     float lit = max(dot(n, sun), 0.), glow = float(v.g) / 255.;
     if (lit > 0. && t < 400. && walk(q + n * .004 - d * .002, sun, 90)) lit = 0.;
@@ -113,16 +126,16 @@ void main() {
     float fine = glow > .1 ? 1. : 1. - smoothstep(.07, .17, px);      // detail that would only flicker far away
     if (s == 0.) {
       k = lit > 0. ? .9 : .04;
-      if (road && part < 63u) {                             // traffic: each car is a set bit of the file
+      if (road) {                             // traffic: each car is a set bit of the file
         vec2 b = mod(q.xz, 17.);
         bool along = b.y >= 16.;
         float w = (along ? b.y : b.x) - 16., l = along ? q.x : q.z, way = w > .5 ? 1. : -1.;
         float line = floor(along ? q.z : q.x) * 2. + way;
         l = l * 1.6 - time * way * (1.6 + 2.4 * hash(line));
-        int o = int(floor(l));
-        uint c = texelFetch(plots, ivec2(o >> 3 & 255, int(line) & 255), 0).b;
-        bool car = (int(c) >> (o & 7) & 1) == 1 && fract(l) > .2 && abs(abs(w - .5) - .25) < .1;
-        if (!(b.x >= 16. && b.y >= 16.)) {
+        int j = int(floor(l));
+        uint c = texelFetch(plots, ivec2(j >> 3 & 255, int(line) & 255), 0).b;
+        bool car = (int(c) >> (j & 7) & 1) == 1 && fract(l) > .2 && abs(abs(w - .5) - .25) < .1;
+        if (min(b.x, b.y) < 16.) {
           if (abs(w - .5) < max(.02, px * .4) && fract((along ? q.x : q.z) * 2.) > .5) k = 1. - k;
           if (car) k = lit > 0. ? 0. : 1.;
         }
@@ -162,19 +175,19 @@ void main() {
     }
     // From far away a house is smaller than a dot of ink. First its walls and shadows grow calm,
     // then roofs and walls become one tone, and only the avenues are left.
-    if (part < 63u && !alive) {
+    if (!alive) {
       k = mix(k, road ? .1 : s == 1. ? .85 : .4, smoothstep(.09, .2, px));
       k = mix(k, road ? .3 : .75, smoothstep(.15, .32, px));
-      k = mix(k, .92, smoothstep(.5, 1.4, px));
+      // and at last a block has one tone: the taller its tallest house, the lighter.
+      k = mix(k, .55 + float(texelFetch(roofs, at >> 4, 0).r) / 530., smoothstep(.5, 1.4, px));
     }
-    else if (part > 62u) k = mix(k, .82, 1. - exp(-t * t / 90000.));
   }
   // Night does not fade in: it runs over the city from the camera to the horizon.
-  float front = night >= 1. ? 1e9 : night <= 0. ? -1. : 90. * night / (1.001 - night);
   // The wave takes the night with it.
-  if (far < front || far < 1e4 && passed(eye.xz + d.xz * far) > 0.) turned = !turned;
+  if (far < 90. * night / (1.001 - night) || got && passed(o.xz + d.xz * (far - trip)) > 0.) turned = !turned;
   if (turned && !alive) k = 1. - k;
+  k *= wet;
   // The colour takes the first dots of the same matrix, so lit paper stays an even print.
-  float dot_ = bayer(ivec2(gl_FragCoord.xy));
+  float dot_ = bayer(fc);
   ink = vec4(step(dot_, k) * (alive || dot_ < warm * k ? ALIVE : vec3(1)), 1);
 }

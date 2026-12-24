@@ -1,9 +1,10 @@
 import { B, element, encode } from '../city/bytes.ts';
 import { clamp } from '../city/camera.ts';
 import { point, ran, rebuild } from '../city/life.ts';
-import { live } from '../content/live.ts';
-import { loop, play, site } from '../state.ts';
-import { $, $$, on, mute } from './dom.ts';
+import { live, type Lang } from '../content/live.ts';
+import { loop, site } from '../state.ts';
+import { $, $$, on, OVER, PRESS } from './dom.ts';
+import { sing } from './sound.ts';
 
 /**
  * Skyline of every fourth byte of a run: houses wide enough to be seen as houses. A name begins
@@ -36,7 +37,9 @@ export function redress(b: Element): void {
   const r = own(b) as [number, number];
   const look = wear(b, r);
   $('path', b).setAttribute('d', skyline(...look));
-  $('small', b).textContent = (look[2] === B ? r[1] - r[0] : look[2].length) + live[site.lang].b;
+  $('small', b).textContent =
+    (look[2] === B ? r[1] - r[0] : look[2].length) +
+    live[(b.closest('.w') as HTMLElement).lang as Lang].b;
 }
 
 /** Gives every button the skyline and the weight of its own bytes. */
@@ -54,24 +57,39 @@ export function dress(root: ParentNode): void {
       point(...to);
       loop.wake();
     };
-    for (const k of ['pointerenter', 'focus'] as const) on(b, k, glow(r));
-    for (const k of ['pointerleave', 'blur'] as const) on(b, k, glow([]));
-    on(b, 'click', (e) => {
-      const to = b.getAttribute('href');
-      if (site.calm) return;
-      raze(b, r);
-      // A hand sees the houses fall before the page changes. A key press goes at once.
-      if (!to || !e.detail || e.metaKey || e.ctrlKey || e.shiftKey) return;
-      mute(e);
-      setTimeout(() => (location.hash = to), 230);
+    on(b, OVER, glow(r));
+    on(b, ['pointerleave', 'blur'], glow([]));
+    on(b, PRESS, () => {
+      down = b;
+      if (!site.calm) raze(b, r);
     });
+    // A key has no way down and up, only a click.
+    on(b, 'click', (e) => !site.calm && !e.detail && raze(b, r));
   }
 }
 
-/** The press: the button's own houses come down, here and in the city, and go up again. */
+/** The button under the finger. */
+let down: Element | null = null;
+export const lift = () => (down = null);
+
+/**
+ * The press: the button's own houses come down, here and in the city, and go up again.
+ * As long as the finger stays they stay down.
+ */
 export function raze(b: Element, r = own(b) as [number, number]): void {
   rebuild(...r);
   const path = b.querySelector('path') as SVGPathElement;
   const look = wear(b, r);
-  play(680, (t) => path.setAttribute('d', skyline(...look, t)));
+  let t = 0;
+  let last = 0;
+  const act = (now: number) => {
+    t = Math.min(down === b ? 0.24 : 1, t + (now - (last || now)) / 680);
+    last = now;
+    path.setAttribute('d', skyline(...look, t));
+    if (t === 1) loop.acts.delete(act);
+  };
+  loop.acts.add(act);
+  loop.wake();
+  // The last letters of what it says.
+  sing(B.subarray(r[1] - 9, r[1] - 4), 0.045, 0.06);
 }

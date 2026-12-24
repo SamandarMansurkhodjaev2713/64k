@@ -2,26 +2,26 @@ import type { Lang } from './content/live.ts';
 
 /** What the visitor is looking at. One object, changed only by the router and the controls. */
 export const site = {
-  lang: 'en' as Lang,
+  tongue: 'en' as Lang,
   page: '',
   /** The section whose turn it is, and how far through it we are, 0 to 1. */
   scene: 'top',
   root: document.body as HTMLElement,
-  calm: matchMedia('(prefers-reduced-motion: reduce)').matches,
+  calm: matchMedia('(prefers-reduced-motion)').matches,
   phone: false,
   /** Copies of the file the price page is asking for. */
   cities: 1,
   /** Set while the city is in the visitor's hands. */
   hand: null as null | { x: number; z: number; dist: number; yaw: number },
   /** The byte the source panel is open on, or -1. */
-  byte: -1,
+  chosen: -1,
   /** The menu is open, and the city is seen as its own plan. */
-  menu: false,
+  sheet: false,
   /** Something covers the whole city: it is not drawn. */
   still: false,
 };
 /** Most of the forks in the code are about the language. */
-export const ru = () => site.lang === 'ru';
+export const ru = () => site.tongue === 'ru';
 /** Asks the loop for a frame. Filled in by main. */
 export const loop = {
   wake: () => {},

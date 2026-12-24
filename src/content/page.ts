@@ -26,11 +26,11 @@ export function page(t: Copy, lang: 'en' | 'ru'): string {
   const main = (name: string, inner: string) =>
     `<main data-p${name && '=' + name}>\n${inner}\n</main>`;
   const field = (name: string, label: string, attrs: string) =>
-    `<label for=${lang + name}>${label}</label><input id=${lang + name} name=${name} ${attrs} autocomplete=off>`;
+    `<label for=${lang + name}>${label}</label><input id=${lang + name} name=${name} ${attrs}>`;
   const deploy = (n: string) => ({ id: n, text: t.top.a, href: link('deploy') });
 
   const names = Object.entries(t.receipt.names)
-    .map(([k, v]) => `<tr><th><a href=# data-q=${k}>${v}</a><td>{from:${k}}<td>{${k}}`)
+    .map(([k, v]) => `<tr><th><a href=#>${v}</a><td>{from:${k}}<td>{${k}}`)
     .join('\n');
 
   const home = [
@@ -39,7 +39,7 @@ export function page(t: Copy, lang: 'en' | 'ru'): string {
       't l',
       h(1, t.top.h) +
         p(t.top.p, 'lede') +
-        `<form data-f=name novalidate><div class=go><input name=name aria-label="${t.top.label}" placeholder="${t.top.label}" maxlength=16 autocomplete=off>${button({ id: 'a5', text: t.top.go })}${button({ ...deploy('a1'), quiet: true })}</div><p class=hint role=status></p></form>` +
+        `<form data-f=name><div class=go><input name=name aria-label="${t.top.label}" placeholder="${t.top.label}" maxlength=16 autocomplete=off>${button({ id: 'a5', text: t.top.go })}${button({ ...deploy('a1'), quiet: true })}</div><p class=hint role=status></form>` +
         p(t.top.flat, 'flat'),
     ),
     scene('street', 'n l x', h(2, t.street.h) + p(t.street.p)),
@@ -58,8 +58,8 @@ export function page(t: Copy, lang: 'en' | 'ru'): string {
       'n l',
       h(2, t.receipt.h) +
         p(t.receipt.p) +
-        `<table><thead><tr><th>${t.receipt.part}<th>${t.receipt.from}<th>${t.receipt.bytes}</thead><tbody>${names}
-<tr class=own hidden><th>${t.receipt.house} <span></span><td><td></tbody><tfoot><tr><th>${t.receipt.total}<td><td data-n=size>{size}<tr><th>${t.receipt.left}<td>{from:free}<td data-n=free>{free}</tfoot></table>`,
+        `<table><thead><tr><th>${t.receipt.part}<th>${t.receipt.from}<th>${t.receipt.bytes}<tbody>${names}
+<tr class=own hidden><th>${t.receipt.house} <span></span><td><td><tfoot><tr><th>${t.receipt.total}<td><td data-n>{size}<tr><th>${t.receipt.left}<td>{from:free}<td data-n=1>{free}</table>`,
     ),
     scene('file', 'n l x', h(2, t.lot.h)),
     scene(
@@ -79,8 +79,8 @@ export function page(t: Copy, lang: 'en' | 'ru'): string {
     h(1, t.pricing.h) +
       p(t.pricing.p) +
       `</div><div class=c><form data-f=price><label for=${lang}w>${t.pricing.weight} <output data-o=w></output></label><input id=${lang}w name=w type=range min=0 max=100 step=any value=40><label for=${lang}v>${t.pricing.visits} <output data-o=v></output></label><input id=${lang}v name=v type=range min=20 max=80 value=50>
-<fieldset><legend>${t.pricing.sizes}</legend><button type=button data-w=14>${t.pricing.trip}</button><button type=button data-w=0>${t.pricing.one}</button><button type=button data-w=2412>${t.pricing.median}</button></fieldset></form>
-<table><tbody><tr><th>${t.pricing.cities}<td data-o=c><tr><th>${t.pricing.sent}<td data-o=s></tbody><tfoot><tr><th>${t.pricing.month}<td data-o=m></tfoot></table>` +
+<fieldset><legend>${t.pricing.sizes}</legend><button data-w=14>${t.pricing.trip}</button><button data-w=0>${t.pricing.one}</button><button data-w=2412>${t.pricing.median}</button></fieldset></form>
+<table><tbody><tr><th>${t.pricing.cities}<td data-o=c><tr><th>${t.pricing.sent}<td data-o=s><tfoot><tr><th>${t.pricing.month}<td data-o=m></table>` +
       row(deploy('b1')),
   );
 
@@ -98,7 +98,7 @@ export function page(t: Copy, lang: 'en' | 'ru'): string {
       'r',
       h(2, t.docs.h2) +
         p(t.docs.p2) +
-        `<form data-f=byte novalidate>${field('byte', t.docs.label, 'placeholder=0x3A2F')}${row({ id: 'c2', text: t.docs.go })}</form>`,
+        `<form data-f=byte>${field('byte', t.docs.label, 'placeholder=0x3A2F')}${row({ id: 'c2', text: t.docs.go })}</form>`,
     ),
     scene(
       'legend',
@@ -112,7 +112,7 @@ export function page(t: Copy, lang: 'en' | 'ru'): string {
     'n l',
     h(1, t.deploy.h) +
       p(t.deploy.p) +
-      `<form data-f=deploy novalidate>${field('repo', t.deploy.repo, 'placeholder=you/your-site autocapitalize=off spellcheck=false')}<fieldset name=reg><legend>${t.deploy.regions}</legend>${t.deploy.r.map((r, i) => `<label class=k><input type=checkbox name=r${i < 2 ? ' checked' : ''}>${r}</label>`).join('')}</fieldset><label class=k><input type=checkbox name=limit checked>${t.deploy.limit}</label>${row({ id: 'd1', text: t.deploy.go })}</form>
+      `<form data-f=deploy novalidate>${field('repo', t.deploy.repo, 'placeholder=you/your-site type=url')}<fieldset name=reg><legend>${t.deploy.regions}</legend>${t.deploy.r.map((r, i) => `<label class=k><input type=checkbox name=r${i < 2 ? ' checked' : ''}>${r}</label>`).join('')}</fieldset><label class=k><input type=checkbox name=limit checked>${t.deploy.limit}</label>${row({ id: 'd1', text: t.deploy.go })}</form>
 <div class=log role=log aria-label="${t.deploy.log}" hidden></div>`,
   );
 
@@ -127,14 +127,14 @@ export function page(t: Copy, lang: 'en' | 'ru'): string {
       ),
   );
 
-  return `<div class=w lang=${lang} data-title="${t.title}">
-<header><a class=skip href=${link('')} data-skip>${t.skip}</a><a class=logo href=${link('')} aria-label="${t.home}">64K</a><nav aria-label="${t.menu}">${Object.entries(
+  return `<div class=w lang=${lang}${lang === 'ru' ? ` data-title="${t.title}"` : ''}>
+<header><a class=skip href=${link('')}>${t.skip}</a><a class=logo href=${link('')} aria-label="${t.home}">64K</a><nav aria-label="${t.menu}">${Object.entries(
     t.nav,
   )
     .map(([k, v]) => `<a href=${link(k)}>${v}</a>`)
     .join(
       '',
-    )}</nav><button class=touch data-off="${t.release}" aria-pressed=false>${t.touch}</button><button class=at title="${t.where}">0x0000</button><a class=lang data-lang hreflang=${t.otherLang} lang=${t.otherLang} href=${lang === 'ru' ? '#/' : '#/ru/'}>${t.other}</a><button class=menu data-menu aria-haspopup=dialog aria-expanded=false>${t.menu}</button></header>
+    )}</nav><button class=touch data-off="${t.release}" aria-pressed=false>${t.touch}</button><button class=snd aria-pressed=false>♪<span> ${t.sound}</span></button><button class=at title="${t.where}">0x0000</button><a class=lang data-lang hreflang=${t.otherLang} lang=${t.otherLang} href=${lang === 'ru' ? '#/' : '#/ru/'}>${t.other}</a><button class=menu data-menu aria-haspopup=dialog aria-expanded=false>${t.menu}</button></header>
 ${main('', home)}
 ${main('pricing', pricing)}
 ${main('docs', docs)}
