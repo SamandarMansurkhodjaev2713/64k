@@ -28,6 +28,16 @@ export const loop = {
   /** Short movements of the page. They share the city's one frame. */
   acts: new Set<(now: number) => void>(),
 };
+/** An error in one place is reported there, and everything around it goes on. */
+export const safe =
+  <A extends unknown[]>(f: (...a: A) => unknown, tell: (e: unknown) => void) =>
+  (...a: A): void => {
+    try {
+      f(...a);
+    } catch (e) {
+      tell(e);
+    }
+  };
 /** Runs `step` from 0 to 1 over so many milliseconds. */
 export function play(ms: number, step: (t: number) => void): void {
   let from = 0;

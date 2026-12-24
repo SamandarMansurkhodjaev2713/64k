@@ -144,6 +144,8 @@ test('keyboard: menu, address, source, back', async ({ page, isMobile }) => {
 
 test('a laptop window shows the first slab of every page whole', async ({ page, isMobile }) => {
   test.skip(isMobile, 'it is about a window 780 pixels high');
+  // Eight pages, and a machine without a graphics card draws a few frames in a second.
+  test.setTimeout(150_000);
   await page.setViewportSize({ width: 1440, height: 780 });
   for (const path of ['', 'docs', 'deploy', '404', 'ru/', 'ru/docs', 'ru/deploy', 'ru/404']) {
     await page.goto('about:blank');
@@ -195,6 +197,139 @@ test('sound starts with its own button, is remembered, and stops when nobody loo
   await expect(button).toHaveAttribute('aria-pressed', 'true');
   await button.click();
   await expect(button).toHaveAttribute('aria-pressed', 'false');
+});
+
+/** Dots of the canvas for one pixel of the window, times the size a dot has on a calm machine: 1. */
+const print = (page: Page) =>
+  page.evaluate(() => {
+    const d = devicePixelRatio;
+    const dot = innerWidth / (document.querySelector('canvas')?.width ?? 0);
+    return dot / (Math.max(1, Math.round(d * 1.5)) / d);
+  });
+/** The page gets a clock of its own, so a slow test machine does not count as a slow visitor. */
+const clock = (page: Page) =>
+  page.addInitScript(() => {
+    const next = window.requestAnimationFrame.bind(window);
+    const w = Object.assign(window, { step: 16.7 });
+    let t = 0;
+    w.requestAnimationFrame = (f) => next(() => f((t += w.step)));
+  });
+const press = async (page: Page, q: string) => {
+  await page.locator(`.w.on ${q}`).click();
+  await page.waitForTimeout(400);
+};
+/** The way of a visitor with the sound on. At its end everything has to answer as at its start. */
+async function visit(page: Page): Promise<void> {
+  await page.goto('./#/');
+  await ready(page);
+  await press(page, '.snd');
+  await press(page, '.lang');
+  await press(page, '.menu');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('dialog')).toBeHidden({ timeout: 1500 });
+  await page.locator('.w.on [name=name]').fill('Анна');
+  await press(page, '[data-f=name] button');
+  await page.waitForTimeout(1500);
+  await press(page, '.lang');
+  await press(page, '.menu');
+  await expect(page.locator('dialog')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('dialog')).toBeHidden({ timeout: 1500 });
+  // The city still draws: only a frame writes the address.
+  const at = page.locator('.on .at');
+  await page.goto('./#/0x4000');
+  await expect(at).toHaveText('0x4000');
+  await page.goto('./#/0x8000');
+  await expect(at).toHaveText('0x8000');
+  expect(await print(page)).toBeCloseTo(1, 1);
+}
+
+for (const rate of [44100, 48000])
+  test(`sound on, and everything goes on: a card of ${rate} Hz`, async ({ page }) => {
+    await clock(page);
+    await page.addInitScript((sampleRate) => {
+      const Real = window.AudioContext;
+      const rates: number[] = [];
+      Object.assign(window, { rates });
+      window.AudioContext = class extends Real {
+        constructor() {
+          super({ sampleRate });
+          rates.push(this.sampleRate);
+        }
+      };
+    }, rate);
+    await visit(page);
+    await expect(page.locator('.on .snd')).toHaveAttribute('aria-pressed', 'true');
+    // One context for the whole page.
+    expect(await page.evaluate(() => (window as unknown as { rates: number[] }).rates)).toEqual([
+      rate,
+    ]);
+  });
+
+test('sound that fails in every note takes nothing with it', async ({ page }) => {
+  await clock(page);
+  await page.addInitScript(() => {
+    AudioParam.prototype.setTargetAtTime = () => {
+      throw new DOMException('refused', 'NotSupportedError');
+    };
+  });
+  await visit(page);
+});
+
+test('a machine without sound says so on the button and keeps the rest', async ({ page }) => {
+  await clock(page);
+  await page.addInitScript(() => {
+    window.AudioContext = function () {
+      throw new DOMException('no device', 'NotSupportedError');
+    } as unknown as typeof AudioContext;
+  });
+  await visit(page);
+  await expect(page.locator('.on .snd')).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('one bad frame does not stop the city', async ({ page }) => {
+  await clock(page);
+  await page.goto('./#/code');
+  await ready(page);
+  await page.waitForTimeout(1500);
+  await page.evaluate(() => {
+    const w = Object.assign(window, { bad: 3 });
+    const { padStart } = String.prototype;
+    String.prototype.padStart = function (...a) {
+      if (w.bad-- > 0) throw new Error('a bad frame');
+      return padStart.apply(this, a);
+    };
+  });
+  // Three frames fail one after another, and the city comes to the fourth.
+  const left = () => page.evaluate(() => (window as unknown as { bad: number }).bad);
+  // A machine that draws with its processor needs a while for that.
+  await expect.poll(left, { timeout: 25_000 }).toBeLessThan(0);
+  // They are told, not hidden, and nothing else went wrong.
+  expect(new Set(problems.get(page))).toEqual(new Set(['a bad frame']));
+  problems.get(page)?.splice(0);
+  await page.goto('./#/0x4000');
+  await expect(page.locator('.on .at')).toHaveText('0x4000');
+});
+
+test('the dots grow only for a slow card, twice at most, and go back', async ({ page }) => {
+  test.setTimeout(90_000);
+  await clock(page);
+  await page.goto('./#/street');
+  await ready(page);
+  const pace = (step: number) =>
+    page.evaluate((step) => void Object.assign(window, { step }), step);
+  await page.evaluate(() => {
+    // The page is kept moving: a city at rest is not measured.
+    setInterval(() => scrollTo(0, innerHeight * (2 + Math.sin(performance.now() / 900))), 30);
+  });
+  await page.waitForTimeout(2500);
+  expect(await print(page)).toBeCloseTo(1, 1);
+  await pace(45);
+  await expect.poll(() => print(page), { timeout: 20_000 }).toBeGreaterThan(1.1);
+  // Now that the dots are larger the card is quick again.
+  await pace(16.7);
+  expect(await print(page)).toBeLessThan(2.1);
+  await expect.poll(() => print(page), { timeout: 50_000 }).toBeCloseTo(1, 1);
 });
 
 test('a far section is there at once, with nothing in between', async ({ page }) => {

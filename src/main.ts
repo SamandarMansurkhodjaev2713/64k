@@ -20,7 +20,7 @@ import { paper } from './city/paper.ts';
 import { block, closer, EVENT, gate, home, view, voyage } from './city/scenes.ts';
 import { pick } from './city/walk.ts';
 import type { Lang } from './content/live.ts';
-import { loop, ru, site } from './state.ts';
+import { loop, ru, safe, site } from './state.ts';
 import { snap, turn } from './ui/bits.ts';
 import { dress, lift, redress } from './ui/buttons.ts';
 import {
@@ -66,13 +66,15 @@ function start(): void {
   life.brush = draw.draw;
   loop.wake = () => {
     clearTimeout(nap);
-    if (!queued) queued = requestAnimationFrame(frame);
+    if (!queued) queued = requestAnimationFrame(tick);
   };
   loop.wake();
 }
 /** CSS pixels per drawn pixel. Large pixels are the look, and also the reserve of speed. */
-let grain = Math.max(1, Math.round((devicePixelRatio || 1) * 1.5)) / (devicePixelRatio || 1);
-let slow = { ms: 0, n: 0 };
+const fine = Math.max(1, Math.round((devicePixelRatio || 1) * 1.5)) / (devicePixelRatio || 1);
+let grain = fine;
+/** The last frames, the pace before the dots grew, and how many times they still may. */
+const slow = { ms: 0, n: 0, was: 0, tries: 3 };
 
 function size(): void {
   // A tablet that stands upright is a sheet with a caption too.
@@ -238,16 +240,26 @@ let seen = 0;
 /** Where the pointer is. `bare` means that nothing lies between it and the city. */
 const hand = { x: 0, y: 0, on: false, bare: false };
 
+/** True when the last frame came to its end and asked for this one. */
+let flow = false;
 function frame(now: number): void {
   ran(frame);
   queued = 0;
+  const steady = flow;
+  flow = false;
   if (!draw?.ready()) return loop.wake();
   // Two frames can carry the same time, and everything below divides by the time between them.
   const gap = Math.max(1, now - last);
   const dt = Math.min(50, gap);
   last = now;
   clock += dt / 1000;
-  [...loop.acts].forEach((act) => act(now));
+  // A movement that fails is taken out, and the others go on.
+  [...loop.acts].forEach((act) =>
+    safe(act, (e) => {
+      loop.acts.delete(act);
+      reportError(e);
+    })(now),
+  );
   let busy = loop.acts.size > 0;
   if (site.still) {
     if (busy) loop.wake();
@@ -319,31 +331,48 @@ function frame(now: number): void {
   const changed = grow(dt);
   if (changed) busy = true;
 
-  if (draw?.draw(clock % 600, file.parts.length - 1, changed)) busy = true;
-  tether();
-  blinds();
-  where();
-
-  // If the card cannot keep up, the print grows coarser once and stays so: it never jumps back.
-  if (busy && gap < 2e3 && !flat) {
+  // If the card cannot keep up, the dots grow, twice as large at most, and go back when it can.
+  // Only frames that follow each other tell about the card. A pause between two of them does not.
+  if (steady && busy && !flat) {
     // One long pause is not a slow card, so no frame counts for more than this.
     slow.ms += Math.min(gap, 200);
     slow.n++;
     const k = slow.ms / slow.n / 17;
     // The first look comes early: some machines have no graphics card at all.
     if (slow.ms > (k > 2.4 ? 600 : 2000)) {
-      // By a whole pixel of the screen, or the dots would be of two sizes.
-      // The visitor's event is not disturbed unless it would turn into a slide show.
-      if (k > (tour < 0 ? 1.4 : 2.4) && grain < 4) {
-        grain += Math.floor(k) / (devicePixelRatio || 1);
-        size();
+      const was = grain;
+      if (slow.was && k > slow.was * 0.9 && k < 2.4) {
+        // They have not helped: this browser saves its battery and draws every second frame.
+        grain = fine;
+        slow.tries = 0;
+      } else if (k > (tour < 0 ? 1.4 : 2.4) && slow.tries && grain < fine * 2) {
+        // By a whole pixel of the screen, or the dots would be of two sizes.
+        // The visitor's event is not disturbed unless it would turn into a slide show.
+        slow.was ||= k;
+        grain = Math.min(fine * 2, grain + Math.floor(k) / (devicePixelRatio || 1));
+      } else {
+        slow.was = 0;
+        if (k < 1.06 && grain > fine && slow.tries--) grain = fine;
       }
-      slow = { ms: 0, n: 0 };
+      slow.ms = slow.n = 0;
+      if (grain !== was) size();
     }
   }
+
+  if (draw?.draw(clock % 600, file.parts.length - 1, changed)) busy = true;
+  tether();
+  blinds();
+  where();
+
+  flow = busy;
   if (busy) loop.wake();
   else if (!site.calm && !flat) nap = setTimeout(loop.wake, 32);
 }
+/** The city does not stop for one bad frame. */
+const tick = safe(frame, (e) => {
+  reportError(e);
+  setTimeout(loop.wake, 200);
+});
 
 /** The readout: address of the house under the hand, or else in the middle of the picture. */
 let under = -1;
@@ -625,11 +654,11 @@ function touchLabel(on: boolean): void {
 
 /* ---------- controls ---------- */
 
+on(document, 'click', (e) => ((e.target as Element).closest('.snd') ? sound() : hush()));
+
 on(document, 'click', (e) => {
   const t = e.target as Element;
   if (t.closest('.menu')) menu();
-  if (t.closest('.snd')) sound();
-  else hush();
   if (t.closest('.touch')) {
     if (site.hand) release();
     else hold();

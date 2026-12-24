@@ -74,7 +74,7 @@ MacBook Pro with M1 Pro, Chromium in a visible window on a 120 Hz screen, local 
 
 |                                                         | Desktop           | Phone                              |
 | ------------------------------------------------------- | ----------------- | ---------------------------------- |
-| Size of the file                                        | 65,221 bytes      |                                    |
+| Size of the file                                        | 64,303 bytes      |                                    |
 | Sent with gzip                                          | 28 KB             |                                    |
 | Largest contentful paint                                | 104 ms            | 296 ms                             |
 | Scrolling the home page: median, 95 %, slowest          | 8.3, 9.2, 9.4 ms  | 8.3, 9.2, 17.4 ms                  |
@@ -84,13 +84,13 @@ MacBook Pro with M1 Pro, Chromium in a visible window on a 120 Hz screen, local 
 | Changing the language: until the first letters          | 80 ms             | 192 ms                             |
 | Layout shift                                            | 0                 | 0                                  |
 
-The speeds are those of the previous release, 65,268 bytes; this one has not been measured yet.
+The speeds are those of an earlier release, 65,268 bytes; this one has not been measured yet.
 
 The desktop paint time is from three loads without scrolling: 116, 104 and 104 ms. The headline is drawn as a path, so the browser counts the largest piece of text. When a script scrolls the page the browser goes on counting and reports the wall of source code six seconds later.
 
 ## Checked and not checked
 
-`npm run check` runs in Chromium, WebKit and an iPhone-sized WebKit: the way to a finished deploy by mouse and by keyboard, form errors, both languages, the 404 page, a subfolder, no WebGL, reduced motion, forbidden storage, no JavaScript, axe on ten pages, console errors, sideways scroll at eight sizes.
+`npm run check` runs in Chromium, WebKit and an iPhone-sized WebKit: the way to a finished deploy by mouse and by keyboard, form errors, both languages, the 404 page, a subfolder, no WebGL, no sound card, sound at 44.1 and 48 kHz, a sound or a frame that fails, reduced motion, forbidden storage, no JavaScript, axe on ten pages, console errors, sideways scroll at eight sizes.
 
 The page on GitHub Pages is byte for byte the file that was built.
 

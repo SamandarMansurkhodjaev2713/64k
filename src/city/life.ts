@@ -9,6 +9,10 @@ export const plots = new Uint8Array(MAX * 4);
  * and its own number in the file, which is the order of construction.
  */
 export const roofs = new Uint8Array(512);
+/** Where a byte's block stands in `roofs`. */
+function block(o: number): number {
+  return (((spot[o] >> 12) << 4) | ((spot[o] >> 4) & 15)) * 2;
+}
 for (let o = 0; o < MAX; o += 256) roofs[block(o) + 1] = o >> 8;
 /** Bytes of houses the visitor has opened. Their windows stay clear. */
 export const mine = new Uint8Array(MAX);
@@ -16,10 +20,6 @@ export const mine = new Uint8Array(MAX);
 const warm = new Float32Array(MAX);
 
 const light = new Float32Array(MAX);
-/** Where a byte's block stands in `roofs`. */
-function block(o: number): number {
-  return (((spot[o] >> 12) << 4) | ((spot[o] >> 4) & 15)) * 2;
-}
 
 type Fn = (...args: never[]) => unknown;
 

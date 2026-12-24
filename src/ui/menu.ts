@@ -28,7 +28,7 @@ let lines: Animation[] = [];
 const expand = (yes: boolean) => (here('.menu').ariaExpanded = String((site.sheet = yes)));
 
 /** The dump folds back line by line from wherever it is, and the camera comes down again. */
-async function close(to?: string | null): Promise<void> {
+export async function close(to?: string | null): Promise<void> {
   // The page changes under the sheet, and the sheet folds back from the new place.
   if (to) go(to);
   if (!site.sheet) return;
@@ -40,7 +40,8 @@ async function close(to?: string | null): Promise<void> {
     a.updatePlaybackRate(1.7);
     a.reverse();
   });
-  await Promise.all(lines.map((a) => a.finished));
+  // All of them fold at once, so the first one tells when it is over.
+  await lines[0]?.finished;
   box.close();
   // Safari does not focus a button when it is clicked, so the dialog has nothing to give back.
   land(to ? landed : here('.menu'));
@@ -121,7 +122,7 @@ export function menu(): void {
       );
   loop.wake();
   // Once the sheet covers the city there is nothing to draw behind it.
-  void Promise.all(lines.map((a) => a.finished)).then(() => (site.still = site.sheet));
+  void lines.at(-1)?.finished.then(() => (site.still = site.sheet));
   if (site.calm) return;
   $$('.big', box).forEach((e) => {
     const o = parseInt(e.textContent, 16);

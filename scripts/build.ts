@@ -1,11 +1,33 @@
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { build, transform } from 'esbuild';
-import { minify } from 'terser';
+import { minify, type FormatOptions, type MinifyOptions } from 'terser';
+import ts from 'typescript';
 import { hex } from '../src/city/bytes-format.ts';
 import { split } from '../src/city/parts.ts';
 import { en, type Copy } from '../src/content/en.ts';
 import { page } from '../src/content/page.ts';
 import { ru } from '../src/content/ru.ts';
+
+/** The part of the minifier's own tree that is read here. */
+type Tree = { ast: { variables: Map<string, { references: unknown[] }> } };
+
+/**
+ * `function name(a) {}` is eight bytes longer than `name = (a) => {}`, and the script has some
+ * seventy of them. A function called before its own line would not be there yet, so in the source
+ * they stand in the order in which they are needed.
+ */
+function arrows(code: string): string {
+  let out = '';
+  let from = 0;
+  for (const s of ts.createSourceFile('a.js', code, ts.ScriptTarget.Latest).statements) {
+    if (!ts.isFunctionDeclaration(s) || !s.body || !s.name) continue;
+    const start = code.indexOf(s.modifiers ? 'async' : 'function', s.pos);
+    const args = code.slice(s.parameters.pos, s.parameters.end);
+    out += `${code.slice(from, start)}var ${s.name.text}=${s.modifiers ? 'async' : ''}(${args})=>${code.slice(s.body.pos, s.end)};`;
+    from = s.end;
+  }
+  return out + code.slice(from);
+}
 
 const LIMIT = 65536;
 /** The source panel cuts lines around the chosen byte, so they may be long, but not endless. */
@@ -15,7 +37,7 @@ const size = (s: string) => new TextEncoder().encode(s).length;
 
 /** Words of the shader language. Every other name in the shader is ours and may be short. */
 const GLSL = new Set(
-  'define float vec2 vec3 vec4 ivec2 uvec2 uvec4 int uint bool usampler2D uniform const out precision highp void main return if else for continue true false sin cos exp log pow abs min max mix sign step smoothstep clamp floor fract mod dot length normalize equal texelFetch gl_FragCoord roofs D'.split(
+  'define float vec2 vec3 vec4 ivec2 uvec2 uvec4 int uint bool usampler2D uniform const out precision highp void main return if else for continue true false sin cos exp exp2 log log2 sqrt ceil pow abs min max mix sign step smoothstep clamp floor fract mod dot length normalize equal texelFetch gl_FragCoord roofs D'.split(
     ' ',
   ),
 );
@@ -41,7 +63,10 @@ const PLACE: Record<string, string> = {
 };
 
 /** Words of the language itself that repeat too often to be written out. */
-const TERSE = 'float vec3 vec2 ivec2 uvec4 smoothstep floor fract texelFetch'.split(' ');
+const TERSE =
+  'float vec3 vec2 ivec2 smoothstep floor fract texelFetch int bool return if else abs min max length'.split(
+    ' ',
+  );
 
 /** Single letters first, then pairs. Lower case belongs to the variables of the shader itself. */
 const LETTERS = 'ABCEFGHIJKLMNOPQRSTUVWXYZ';
@@ -64,12 +89,25 @@ function shader(): string {
     .replace(/\bres\.y\b/g, 'D[5].y')
     .replace(/(?<!\.)\b[a-z]+\b/g, (w) => (w in PLACE ? 'D' + PLACE[w] : w))
     .trim();
-  // The most frequent names get the shortest ones.
+  // The most frequent names get the shortest ones. A name that lives in one function may be the
+  // same as a name of another function: only the words that meet in one place must differ.
   const count = new Map<string, number>();
-  for (const [w] of code.matchAll(/(?<![.\w])[A-Za-z_]\w+/g))
-    if (!GLSL.has(w) || TERSE.includes(w)) count.set(w, (count.get(w) ?? 0) + 1);
-  const order = [...count].sort((a, b) => b[1] - a[1]).map(([w]) => w);
-  const to = (w: string) => names[order.indexOf(w)] ?? w;
+  const homes = new Map<string, Set<number>>();
+  code.split(/(?<=\})(?=(?!else)\w+ \w+\()/).forEach((part, i, { length }) => {
+    for (const [w] of part.matchAll(/(?<![.\w])[A-Za-z_]\w+/g)) {
+      if (GLSL.has(w) && !TERSE.includes(w)) continue;
+      count.set(w, (count.get(w) ?? 0) + 1);
+      const all = TERSE.includes(w) || !i ? Array.from({ length }, (_, k) => k) : [i];
+      homes.set(w, new Set([...(homes.get(w) ?? []), ...all]));
+    }
+  });
+  const given = new Map<string, string>();
+  for (const [w] of [...count].sort((a, b) => b[1] - a[1])) {
+    const mine = [...(homes.get(w) ?? [])];
+    const taken = [...given].filter(([o]) => mine.some((k) => homes.get(o)?.has(k)));
+    given.set(w, names.find((n) => !taken.some(([, t]) => t === n)) ?? w);
+  }
+  const to = (w: string) => given.get(w) ?? w;
   const words = TERSE.map((w) => `#define ${to(w)} ${w}\n`);
   const body = code
     .replace(/(?<![.\w]|precision highp )[A-Za-z_]\w+/g, to)
@@ -106,7 +144,7 @@ export async function make(): Promise<string> {
     bundle: true,
     minify: true,
     write: false,
-    format: 'iife',
+    format: 'esm',
     target: 'es2022',
     charset: 'utf8',
     legalComments: 'inline',
@@ -129,7 +167,7 @@ export async function make(): Promise<string> {
   // The browser's own long names are written once and looked up by a short one after that.
   const often = [...new Set(short.match(/(?<=\.)[a-z]\w{4,}/gi))].filter((k) => {
     const times = short.split(new RegExp(`\\.${k}\\b`)).length - 1;
-    return times * (k.length - 3) > k.length + 10;
+    return times * (k.length - 3) > k.length + 4;
   });
   const terse = short.replace(/(\?)?\.([a-z]\w{4,})\b/gi, (whole, q, k) =>
     often.includes(k) ? `${q ? '?.' : ''}[_${k}]` : whole,
@@ -138,17 +176,41 @@ export async function make(): Promise<string> {
   const world = ['document', 'window', 'location'];
   const global = new RegExp(`(?<![.\\w"'\`-])(${world.join('|')})\\b(?!["'\`:-])`, 'g');
   const keys = `const[${world.map((k) => '$' + k)}]=[${world}],[${often.map((k) => '_' + k)}]="${often.join(' ')}".split(" ");`;
-  const { code = '' } = await minify(`const{${own}}=Math;${keys}${terse.replace(global, '$$$1')}`, {
-    ecma: 2020,
-    toplevel: true,
-    compress: {
-      passes: 6,
-      unsafe: true,
-      unsafe_arrows: true,
-      unsafe_math: true,
-      keep_fargs: false,
-      pure_getters: true,
-    },
+  const whole = arrows(`const{${own}}=Math;${keys}${terse.replace(global, '$$$1')}`);
+  const squeeze = (more: MinifyOptions) =>
+    minify(whole, {
+      ecma: 2020,
+      toplevel: true,
+      compress: {
+        passes: 6,
+        unsafe: true,
+        unsafe_arrows: true,
+        unsafe_math: true,
+        keep_fargs: false,
+        pure_getters: true,
+        hoist_props: false,
+        unsafe_methods: true,
+        unsafe_comps: true,
+        sequences: false,
+      },
+      ...more,
+    });
+  // The names of the script itself are given twice. The first time only shows how often each one
+  // is used. The second time the most frequent ones get the single letters.
+  const first = await squeeze({ format: { ast: true, code: false } as FormatOptions });
+  const uses = [...(first as unknown as Tree).ast.variables].map(([name, { references }]) => ({
+    name,
+    n: references.length,
+  }));
+  const single = [...'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ$_'];
+  const props = Object.fromEntries(
+    uses
+      .sort((a, b) => b.n - a.n)
+      .slice(0, single.length)
+      .map(({ name }, i) => ['$' + name, single[i]]),
+  );
+  const { code = '' } = await squeeze({
+    nameCache: { vars: { props } },
     format: { comments: /^!=/, max_line_len: LINE },
   });
   const head = `<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name=color-scheme content=light><title>${en.title}</title>

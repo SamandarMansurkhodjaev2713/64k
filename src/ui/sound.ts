@@ -1,10 +1,16 @@
 import { B } from '../city/bytes.ts';
 import { ran } from '../city/life.ts';
+import { safe } from '../state.ts';
 import { $$, memory } from './dom.ts';
+
+/** Sound is an ornament of the page: whatever goes wrong with it stays here, without a word. */
+const quiet = () => {};
 
 /** The visitor's choice. It is remembered, but only a click may start the sound. */
 export let loud = !!memory.get('64k-sound');
 let ac: AudioContext | undefined;
+/** This machine has no sound to give. It is asked once. */
+let dumb = false;
 let out: GainNode;
 let echo: ConvolverNode;
 let hum: BiquadFilterNode;
@@ -16,24 +22,32 @@ const slide = (p: AudioParam, v: number, at = 0, k = 0.09) =>
   p.setTargetAtTime(v, (ac as AudioContext).currentTime + at, k);
 
 /** Turns the sound on or off, and is silent while nobody looks at the page. */
-export function sound(yes = !(loud && ac)): void {
-  ran(sound);
-  loud = yes;
-  memory.set('64k-sound', yes ? '1' : '');
+function flip(): void {
+  ran(flip);
+  loud = !(loud && ac) && !dumb;
+  memory.set('64k-sound', loud ? '1' : '');
   hush();
-  if (yes) sing([54, 52, 75]);
+  sing([54, 52, 75]);
 }
+export const sound = safe(flip, quiet);
 /** Brings everything in line with the choice. Before the first click there is only the button. */
-export function hush(clicked = true): void {
+export const hush = safe((clicked = true) => {
+  if (loud && clicked && !ac)
+    try {
+      build();
+    } catch {
+      dumb = true;
+      loud = false;
+    }
   $$('.snd').forEach((b) => (b.ariaPressed = String(loud)));
-  if (loud && clicked) ac ??= build();
-  if (ac) slide(out.gain, loud && !document.hidden ? 2 : 0);
-  void ac?.resume();
-}
+  if (!ac) return;
+  ac.resume().catch(quiet);
+  slide(out.gain, loud && !document.hidden ? 2 : 0);
+}, quiet);
 
 const tap = () => new GainNode(ac as AudioContext, { gain: 0 });
 
-function build(): AudioContext {
+function build(): void {
   ac = new AudioContext();
   // The last thing on the way: whatever is played, it never passes 0.35 of full scale.
   const top = new WaveShaperNode(ac, { curve: [-0.35, 0, 0.35] });
@@ -41,7 +55,8 @@ function build(): AudioContext {
   out = tap();
   out.connect(top);
   // The echo of this city is the city: every byte of the file, one after another, dying away.
-  const room = ac.createBuffer(2, B.length, 44100);
+  // It has to be made at the speed of the card, or the echo is refused.
+  const room = ac.createBuffer(2, B.length, ac.sampleRate);
   [0, 1].forEach((side) =>
     room.getChannelData(side).forEach((_, i, d) => {
       d[i] = (B[i] - B[(i + 1 + side * 97) % B.length]) * Math.exp(-i / 9e3);
@@ -51,11 +66,10 @@ function build(): AudioContext {
   echo.connect(out);
   hum = new BiquadFilterNode(ac, { frequency: 300 });
   hum.connect(out);
-  return ac;
 }
 
 /** Plays bytes as notes: the higher the house, the higher the note. */
-export function sing(bytes: ArrayLike<number>, gap = 0.07, gain = 0.1, wait = 0): void {
+function notes(bytes: ArrayLike<number>, gap = 0.07, gain = 0.1, wait = 0): void {
   if (!loud || !ac) return;
   for (let i = 0; i < Math.min(bytes.length, 16); i++) {
     // Five notes to an octave, so no two bytes are out of tune.
@@ -77,9 +91,11 @@ export function sing(bytes: ArrayLike<number>, gap = 0.07, gain = 0.1, wait = 0)
     o.stop(ac.currentTime + t + 1);
   }
 }
+export const sing = safe(notes, quiet);
 
+let loops: AudioBufferSourceNode[] = [];
 /** The hum of the block under the camera: its 256 bytes, read round and round. Empty land is silent. */
-export function drone(o: number, near: number): void {
+export const drone = safe((o: number, near: number) => {
   if (!loud || !ac) return;
   slide(hum.frequency, 140 + 900 * near, 0, 0.3);
   const b = o & -256;
@@ -105,5 +121,4 @@ export function drone(o: number, near: number): void {
     s.start();
     return s;
   });
-}
-let loops: AudioBufferSourceNode[] = [];
+}, quiet);
