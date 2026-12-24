@@ -1,6 +1,6 @@
 import { ru, site } from '../state.ts';
 import { part } from './bytes.ts';
-import { clamp, type Pose } from './camera.ts';
+import { blend, clamp, type Pose } from './camera.ts';
 import { busiest, life } from './life.ts';
 import { LODGE, SITE, BLOCK, middle, place } from './map.ts';
 
@@ -40,24 +40,65 @@ export function block(): [number, number] {
   return [a, a + 256];
 }
 
+/** The land at the end of the file, where the visitor's name becomes a house. */
+export const home = () => place(LODGE + (life.lodge.bytes.length || 8) / 2);
+
+/** In front of that house, near enough to read its windows. */
+const near = (ph: boolean): Pose => ({
+  ...base,
+  ...at(home()),
+  y: 4,
+  // A long name needs a step back on a narrow screen.
+  dist: ph ? 11 + life.lodge.bytes.length : 16,
+  yaw: -0.9,
+  pitch: -0.2,
+  sy: ph ? 0.2 : 0,
+  u: 0.7,
+  v: 0.6,
+});
+/** All of the file in one picture, with that house in the corner nearest to the visitor. */
+const whole = (ph: boolean): Pose => ({
+  ...base,
+  dist: ph ? 560 : 430,
+  yaw: -0.9,
+  pitch: -0.7,
+  // Beside the slab, which comes back when the light has crossed the city.
+  sx: ph ? 0 : 0.85 * Math.min(1, innerWidth / innerHeight / 1.6),
+  sy: ph ? 0.3 : 0,
+  u: 0.9,
+  v: 1.2,
+});
+
+/** Milliseconds of the visitor's event, and the moments in it. */
+export const EVENT = { near: 1100, wave: 2500, away: 2300, end: 6600 };
+
+/** The event: to the empty land, a look at the house going up, and away with the light. */
+export function voyage(from: Pose, t: number): Pose {
+  const a = near(site.phone);
+  a.yaw += (t - EVENT.away) / 9000;
+  if (t < EVENT.near) return blend(from, a, ease(t / EVENT.near), 18);
+  const b = blend(a, whole(site.phone), ease((t - EVENT.away) / (EVENT.end - EVENT.away)));
+  // The night comes with the light. The camera arrives after it.
+  return { ...b, night: +(t >= EVENT.end) };
+}
+
 /**
  * One view for every section. `w` is the way through the section, so a long one can be a flight.
- * The phone gets its own framing: the subject above or below the text, never beside it.
+ * The phone gets its own framing: the words have the lowest third, the subject has the rest.
  */
 const views: Record<string, (w: number, ph: boolean) => Partial<Pose>> = {
   top: (w, ph) => ({
     x: 79,
     z: 74,
     yaw: 0.72 + w * 0.3,
-    dist: ph ? 26 : 30,
-    pitch: -0.34,
-    lens: ph ? 1.1 : 1.35,
+    dist: ph ? 21 : 30,
+    pitch: ph ? -0.42 : -0.34,
+    lens: 1.35,
     // The house that is looked at stands in the part of the screen the words leave free.
     sx: ph ? 0 : 0.55,
-    sy: ph ? -0.7 : -0.42,
-    // On a phone the words would cut the sun in two, so it stands outside.
-    u: ph ? 2.5 : 0.7,
-    v: 0.45,
+    sy: ph ? 0.15 : -0.42,
+    u: ph ? 0.4 : 0.7,
+    v: ph ? 0.75 : 0.45,
   }),
   street: (w, ph) => {
     const { x, z } = over(ru() ? 'russian' : 'english');
@@ -65,13 +106,14 @@ const views: Record<string, (w: number, ph: boolean) => Partial<Pose>> = {
     return {
       // Over the middle of an avenue, among the roofs: a Russian letter is twice as high.
       x: b * BLOCK + 16.5,
-      z: z + w * 9,
-      y: ru() ? 8 : 3.5,
-      dist: 14,
+      z: z - 14 + w * 14,
+      y: ru() ? 12.4 : 6.6,
+      // The camera turns on the spot, or a hand could push it into a wall.
+      dist: 0.5,
       yaw: 0,
       pitch: -0.2,
-      lens: ph ? 1 : 1.4,
-      sy: 0.36,
+      lens: ph ? 1.15 : 1.4,
+      sy: ph ? 0.45 : 0.36,
       night: 1,
       u: 0.2,
       v: 0.75,
@@ -79,11 +121,11 @@ const views: Record<string, (w: number, ph: boolean) => Partial<Pose>> = {
   },
   plan: (w, ph) => ({
     ...at(middle(...block())),
-    dist: ph ? 34 : 28,
+    dist: ph ? 25 : 28,
     yaw: 0.3 + w * 0.4,
     pitch: -1.5,
     sx: ph ? 0 : -0.5,
-    sy: ph ? 0.45 : -0.1,
+    sy: ph ? 0.32 : -0.1,
     u: 0.8,
     v: 0.8,
   }),
@@ -93,11 +135,11 @@ const views: Record<string, (w: number, ph: boolean) => Partial<Pose>> = {
       x: x + 0.5,
       z,
       y: 7,
-      dist: ph ? 18 : 19,
+      dist: ph ? 15 : 19,
       yaw: 0.55 + w * 0.5,
       pitch: -0.36,
       sx: ph ? 0 : 0.3,
-      sy: ph ? 0.32 : 0.25,
+      sy: 0.25,
       night: ru() ? 0 : 1,
       u: -0.6,
       v: 0.9,
@@ -105,12 +147,12 @@ const views: Record<string, (w: number, ph: boolean) => Partial<Pose>> = {
   },
   code: (w, ph) => ({
     ...at(middle(...busiest())),
-    dist: 27,
+    dist: ph ? 19 : 25,
     yaw: 2.3 + w * 0.5,
     pitch: -0.62,
     roll: 0.16,
     sx: ph ? 0 : -0.35,
-    sy: ph ? 0.4 : 0.1,
+    sy: ph ? 0.35 : 0.1,
     night: 1,
     u: -0.9,
     v: 0.7,
@@ -121,12 +163,13 @@ const views: Record<string, (w: number, ph: boolean) => Partial<Pose>> = {
       x,
       z,
       y: 9,
-      dist: ph ? 88 : 80,
+      dist: ph ? 74 : 62,
       // Aslant, with the sun at the viewer's shoulder: head on, every wall would be in shadow.
       yaw: fromEdge(x, z) + 0.4 + w * 0.2,
       pitch: 0.066,
-      lens: ph ? 1.7 : 2.2,
-      sy: ph ? -0.5 : -0.45,
+      lens: 2.2,
+      sx: ph ? 0 : -0.45,
+      sy: ph ? 0 : -0.3,
       u: -2.4,
       v: 0.9,
     };
@@ -140,44 +183,28 @@ const views: Record<string, (w: number, ph: boolean) => Partial<Pose>> = {
     pitch: -0.38,
     lens: 1.1,
     sx: ph ? 0 : 0.5,
-    sy: ph ? 0.4 : 0.1,
+    sy: ph ? 0.5 : 0.1,
     night: 1,
     u: 0.9,
     v: 0.6,
   }),
-  many: (w, ph) => ({
-    // The camera climbs away from the first city until it sees the other thirty-six.
-    x: 1500 * w * w,
-    z: 1700 * w * w,
-    dist: 60 * 250 ** w,
-    yaw: 0.5 + w * 0.3,
-    pitch: -0.2 - w * 0.7,
-    lens: ph ? 1 : 1.3,
-    sx: ph ? 0 : -0.55,
-    sy: ph ? -0.4 : -0.1,
-    cities: 37,
-    u: -3,
-    v: 0.5,
-  }),
-  lot: (w, ph) => {
-    const h = life.lodge;
-    const own = h.bytes.length;
-    const [x, z] = place(LODGE + Math.min(own || 16, 16) / 2);
+  // From the end of the file the camera climbs until it sees all of it.
+  file: (w, ph) => ({ ...blend(near(ph), whole(ph), ease(w * 2.2 - 0.5)), night: 1 }),
+  many: (w, ph) => {
+    // And higher, until it sees the other thirty-six. The last half of the way they stand still.
+    const k = Math.min(1, w * 2);
     return {
-      x,
-      z,
-      y: own ? 4 : 1.5,
-      // The visitor's house is seen from the pavement, the empty lot from a rooftop. A phone
-      // stands in front of it and steps back until the whole name fits.
-      dist: own ? (ph ? 12 + own : 17) : ph ? 32 : 27,
-      yaw: w * 0.3 - 0.9,
-      pitch: own ? -0.24 : -0.46,
-      sx: ph ? 0 : 0.6,
-      sy: ph ? (own ? 0.1 : 0.82) : 0,
-      night: 1,
-      u: 0.8,
-      // High enough for the light to come over the roofs of the city and reach the ground.
-      v: ph ? 2.7 : 1.9,
+      x: 136 + 700 * k,
+      z: 136 + 750 * k,
+      dist: 430 * (ph ? 10 : 7) ** k,
+      yaw: 1.7 * k - 0.9,
+      pitch: -0.7 - k * 0.25,
+      lens: 1.35,
+      sx: ph ? 0 : -0.55 * k,
+      sy: ph ? 0.35 : -0.05,
+      cities: 37,
+      u: -3,
+      v: 0.5,
     };
   },
   pricing: (w, ph) => {
@@ -200,11 +227,11 @@ const views: Record<string, (w: number, ph: boolean) => Partial<Pose>> = {
   },
   docs: (w, ph) => ({
     ...over('script'),
-    dist: 46,
+    dist: ph ? 34 : 46,
     yaw: -0.7 + w * 1.4,
     pitch: -0.3,
     sx: ph ? 0 : 0.35,
-    sy: -0.2,
+    sy: ph ? 0.55 : -0.2,
     night: 1,
     u: 0.8,
     v: 0.6,
@@ -233,15 +260,20 @@ const views: Record<string, (w: number, ph: boolean) => Partial<Pose>> = {
     return {
       x: x + 2,
       z,
-      dist: ph ? 34 : 27,
+      dist: ph ? 24 : 27,
       yaw: 0.5,
       pitch: -0.75,
-      sy: ph ? -0.4 : -0.3,
+      sy: ph ? 0.4 : -0.3,
       night: 1,
       u: 0.9,
       v: 0.5,
     };
   },
+};
+
+const ease = (t: number) => {
+  const k = clamp(t);
+  return k * k * (3 - 2 * k);
 };
 
 /** The way in: down an avenue between the first houses, with the bytes still falling. */
@@ -263,7 +295,7 @@ export function view(scene: string, w: number): Pose {
 }
 
 /** Sections whose words stand on the right. */
-export const right = () => /plan|code|many|byte/.test(site.scene);
+export const right = () => /plan|code|centre|many|byte/.test(site.scene);
 
 /** A plain look down at the middle of the screen. */
 const level = { y: 0, roll: 0, sx: 0, sy: 0, cities: 1 };

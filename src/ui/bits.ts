@@ -66,7 +66,7 @@ export function turn(was: ReturnType<typeof snap>, name: string): void {
     .map((e, i) => ({
       p: $('path', e),
       a: was.head[i] ?? '',
-      b: plan(e, '|', site.phone ? '|' : ''),
+      b: plan(e),
     }));
   const count = (s: string[]) => encode(s.join('')).length;
   const tag = make('b', 'tag');

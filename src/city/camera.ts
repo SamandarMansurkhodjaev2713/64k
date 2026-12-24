@@ -63,7 +63,7 @@ export function steer(p: Pose, dt: number, calm: boolean): void {
   ];
   const s = dt / 1000 || 1;
   const speed = Math.hypot(eye[0] - cam.eye[0], eye[2] - cam.eye[2]) / s;
-  const lean = calm ? 0 : Math.atan((((p.yaw - old.yaw) / s) * speed) / GRAVITY);
+  const lean = calm ? 0 : Math.atan((((p.yaw - old.yaw) / s) * speed) / (GRAVITY + p.dist));
   cam.bank = mix(clamp(lean, -0.55, 0.55), cam.bank, Math.exp(-dt / 260));
   if (Math.abs(cam.bank) < 0.001) cam.bank = 0;
   cam.pose = p;

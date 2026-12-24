@@ -11,8 +11,7 @@ export function page(t: Copy, lang: 'en' | 'ru'): string {
   const at = lang === 'ru' ? '#/ru' : '#';
   const id = (s: string) => (at + '/' + s).slice(1);
   const link = (s: string) => `${at}/${s}`;
-  const h = (n: 1 | 2, s: string) =>
-    `<h${n}>${s.replaceAll('/', '<wbr>').replaceAll('|', ' <br>')}</h${n}>`;
+  const h = (n: 1 | 2, s: string) => `<h${n}>${s.replaceAll('|', ' <br>')}</h${n}>`;
   const p = (s: string, cls = '') => `<p${cls && ` class=${cls}`}>${s}`;
   const button = (b: Button) => {
     const key = `data-b=${lang}${b.id}`;
@@ -40,21 +39,16 @@ export function page(t: Copy, lang: 'en' | 'ru'): string {
       't l',
       h(1, t.top.h) +
         p(t.top.p, 'lede') +
-        row(deploy('a1'), { id: 'a2', text: t.top.b, href: link('pricing'), quiet: true }) +
-        p(t.top.hint, 'hint') +
+        `<form data-f=name novalidate><div class=go><input name=name aria-label="${t.top.label}" placeholder="${t.top.label}" maxlength=16 autocomplete=off>${button({ id: 'a5', text: t.top.go })}${button({ ...deploy('a1'), quiet: true })}</div><p class=hint role=status></p></form>` +
         p(t.top.flat, 'flat'),
     ),
-    scene('street', 'n m', h(2, t.street.h) + p(t.street.p) + p(t.street.q)),
-    scene('plan', 'r', h(2, t.plan.h) + p(t.plan.p) + p(t.plan.q)),
-    scene(
-      'house',
-      lang === 'ru' ? 'l' : 'n l',
-      h(2, t.house.h) + p(t.house.p) + p(t.house.q, 'hint'),
-    ),
-    scene('code', 'n r', h(2, t.code.h) + p(t.code.p) + p(t.code.q)),
+    scene('street', 'n m x', h(2, t.street.h) + p(t.street.p)),
+    scene('plan', 'r', h(2, t.plan.h) + p(t.plan.p)),
+    scene('house', lang === 'ru' ? 'l' : 'n l', h(2, t.house.h) + p(t.house.p)),
+    scene('code', 'n r x', h(2, t.code.h) + p(t.code.p)),
     scene(
       'centre',
-      't m',
+      'r',
       h(2, t.centre.h) +
         p(t.centre.p) +
         row({ id: 'a3', text: t.centre.a, href: lang === 'ru' ? '#/' : '#/ru/', quiet: true }),
@@ -65,25 +59,17 @@ export function page(t: Copy, lang: 'en' | 'ru'): string {
       h(2, t.receipt.h) +
         p(t.receipt.p) +
         `<table><thead><tr><th>${t.receipt.part}<th>${t.receipt.from}<th>${t.receipt.bytes}</thead><tbody>${names}
-<tr class=own hidden><th>${t.receipt.house} <span></span><td><td></tbody><tfoot><tr><th>${t.receipt.total}<td><td data-n=size>{size}<tr><th>${t.receipt.left}<td>{from:free}<td data-n=free>{free}</tfoot></table>` +
-        p(t.receipt.q),
+<tr class=own hidden><th>${t.receipt.house} <span></span><td><td></tbody><tfoot><tr><th>${t.receipt.total}<td><td data-n=size>{size}<tr><th>${t.receipt.left}<td>{from:free}<td data-n=free>{free}</tfoot></table>`,
     ),
+    scene('file', 'n l x', h(2, t.lot.h)),
     scene(
       'many',
-      't r',
+      'r',
       h(2, t.many.h) +
-        p(t.many.p) +
-        `<p><a href=https://almanac.httparchive.org/en/2025/page-weight>${t.many.src}</a>` +
-        row({ id: 'a4', text: t.many.a, href: link('pricing') }),
-    ),
-    scene(
-      'lot',
-      'n l',
-      h(2, t.lot.h) +
-        p(t.lot.p) +
-        `<form data-f=name novalidate>${field('name', t.lot.label, 'maxlength=16')}${row({ id: 'a5', text: t.lot.go })}<p class=hint role=status>${t.lot.stay}</p><button type=button class=re>${t.lot.again}</button></form>` +
-        row({ ...deploy('a6'), quiet: true }) +
-        p(t.foot, 'hint'),
+        p(
+          `${t.many.p} <a href=https://almanac.httparchive.org/en/2025/page-weight>${t.many.src}</a>`,
+        ) +
+        row(deploy('a6'), { id: 'a4', text: t.many.a, href: link('pricing'), quiet: true }),
     ),
   ].join('\n');
 

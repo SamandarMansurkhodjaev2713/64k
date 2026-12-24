@@ -73,30 +73,25 @@ export function enter(name: string): void {
     if (e.closest('table')) e.textContent = number(file.weight + n);
   for (const e of $$('[data-n=free]'))
     if (e.closest('table')) e.textContent = number(MAX - file.weight - n);
-  // On a phone the form then folds into this one line, or it would hide the house it has built.
   for (const e of $$('[role=status]')) {
     const { lang } = e.closest('.w') as HTMLElement;
     e.textContent = live[lang as Lang].built(n, hex(life.lodge.at));
-    e.closest('section')?.classList.add('done');
   }
 }
 
-/** Back from the line to the form. */
-export function unfold(b: HTMLElement): void {
-  b.closest('section')?.classList.remove('done');
-  here('[name=name]').focus();
-}
-
-export function name(form: HTMLFormElement): void {
+/** Returns true when there is something to build. */
+export function name(form: HTMLFormElement): boolean {
   ran(name);
   const v = field(form, 'name').value.trim();
-  if (!complain(form, 'name', v ? '' : live[site.lang].badName)) return;
+  if (!complain(form, 'name', v ? '' : live[site.lang].badName)) return false;
   settle(v);
   if (site.calm) life.lodge.up = 1;
   memory.set('64k-name', v);
   enter(v);
-  $('.re', form).focus();
+  // The keyboard of a phone goes away, and the button keeps the focus.
+  land($('button', form));
   loop.wake();
+  return true;
 }
 
 /** Accepts 14895, 14,895 and 0x3A2F. Returns -1 when there is no such address. */

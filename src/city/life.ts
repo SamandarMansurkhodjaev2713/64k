@@ -38,6 +38,8 @@ export const life = {
   dirty: true,
   /** Middle and reach of the light around the visitor's hand, in world units. */
   lamp: [80, 74, 1],
+  /** The light that runs from the visitor's new house: where from, and how far it has got. */
+  wave: [0, 0, 0],
   /** The function that draws the picture. */
   brush: null as Fn | null,
 };

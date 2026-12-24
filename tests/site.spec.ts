@@ -71,10 +71,11 @@ test('gzip on the host does not change the numbers', async ({ page }) => {
   await expect(page.locator('.src p')).toContainText(` ${file[o]} `);
 });
 
-test('mouse: from the first screen to a finished deploy', async ({ page }) => {
-  await page.goto('./#/');
+test('mouse: from the city to a finished deploy', async ({ page, isMobile }) => {
+  // On a phone the first screen has only the field for a name.
+  await page.goto(isMobile ? './#/many' : './#/');
   await ready(page);
-  await page.locator('.on [data-b=ena1]').click();
+  await page.locator(`.on [data-b=${isMobile ? 'ena6' : 'ena1'}]`).click();
   await expect(page).toHaveURL(/#\/deploy$/);
   const go = page.locator('[data-b=end1]');
   await go.click();
@@ -184,31 +185,36 @@ test('the source panel leaves the words of its section free', async ({ page }) =
   }
 });
 
-test('on a phone the form folds into a line and shows the house', async ({ page, isMobile }) => {
-  test.skip(!isMobile, 'a phone only');
-  await page.goto('./#/ru/lot');
+test('a name becomes a house, lights the city, and goes on the receipt', async ({ page }) => {
+  await page.goto('./#/');
   await ready(page);
-  await page.locator('#runame').fill('Марина');
-  await page.locator('[data-b=rua5]').click();
-  await expect(page.locator('.on [role=status]')).toHaveText(/^Дом построен: 12 байт, адрес\s0x/);
-  const words = await box(page, '[id="/ru/lot"] .c');
-  expect(words.bottom - words.top).toBeLessThan(140);
-  await page.locator('.on .re').click();
-  await expect(page.locator('#runame')).toBeFocused();
-});
-
-test('a name becomes a house, stays, and goes on the receipt', async ({ page }) => {
-  await page.goto('./#/lot');
-  await ready(page);
-  await page.locator('[data-b=ena5]').click();
+  const field = page.locator('.on [name=name]');
+  const build = page.locator('.on [data-b=ena5]');
+  await build.click();
   await expect(page.locator('#enname-e')).not.toBeEmpty();
-  await page.locator('#enname').fill('Анна');
-  await page.locator('[data-b=ena5]').click();
+  await field.fill('Анна');
+  await build.click();
+  // The words step aside while the house goes up, and come back with its address.
+  const slab = page.locator('main.on .c').first();
+  await expect(slab).toHaveClass(/gone/);
+  await expect(slab).not.toHaveClass(/gone/, { timeout: 20_000 });
   await expect(page.locator('.on [role=status]')).toContainText('8 bytes');
   await page.reload();
   await ready(page);
   await expect(page.locator('.on .own')).toContainText('Анна');
   await expect(page.locator('.on tfoot tr').first()).toContainText(comma(file.length + 8));
+});
+
+test('the event can be cut short, and scrolling brings the page back', async ({ page }) => {
+  await page.goto('./#/ru/');
+  await ready(page);
+  await page.locator('.on [name=name]').fill('Ян');
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(1600);
+  await page.keyboard.press('Shift');
+  await expect(page.locator('main.on .c').first()).not.toHaveClass(/gone/);
+  await page.evaluate(() => scrollTo(0, innerHeight * 1.6));
+  await expect(page.locator('[id="/ru/street"] .c')).not.toHaveClass(/gone/);
 });
 
 test('price: the median page is almost 37 cities', async ({ page }) => {
@@ -256,41 +262,87 @@ test('a section has its own address on any page', async ({ page }) => {
 });
 
 test('works from a subfolder, as on a project page', async ({ page }) => {
-  await page.goto('/64k/');
+  await page.goto('/64k/#/many');
   await ready(page);
-  await page.locator('.on [data-b=ena2]').click();
-  await expect(page).toHaveURL(/\/64k\/#\/pricing$/);
+  await page.locator('.on [data-b=ena6]').click();
+  await expect(page).toHaveURL(/\/64k\/#\/deploy$/);
 });
 
-test('the city can be taken in hand and a tap opens a byte', async ({ page, isMobile }) => {
+test('the city can be taken in hand and a click opens a byte', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'a phone turns the scene with a finger instead');
   await page.goto('./#/centre');
   await ready(page);
   await page.locator('.on .touch').click();
   await expect(page.locator('html')).toHaveClass(/free/);
   await page.waitForTimeout(700);
   const { width, height } = page.viewportSize() ?? { width: 0, height: 0 };
-  if (isMobile) await page.touchscreen.tap(width / 2, height * 0.6);
-  else await page.mouse.click(width / 2, height * 0.6);
+  await page.mouse.click(width / 2, height * 0.6);
   await expect(page.locator('.src')).toBeVisible();
   await page.locator('.src button').nth(2).click();
   await page.locator('.on .touch').click();
   await expect(page.locator('html')).not.toHaveClass(/free/);
 });
 
-test('no slab stops half way under the header', async ({ page }) => {
-  await page.goto('/#/');
-  await page.waitForTimeout(3000);
+test('the city comes back after the graphics card has been away', async ({ page }) => {
+  await page.goto('./#/');
+  await ready(page);
+  const pixel = () =>
+    page.evaluate(async () => {
+      const c = document.querySelector('canvas') as HTMLCanvasElement;
+      const gl = c.getContext('webgl2') as WebGL2RenderingContext;
+      await new Promise((ok) => requestAnimationFrame(ok));
+      gl.finish();
+      return !!gl.getParameter(gl.CURRENT_PROGRAM) && !gl.isContextLost();
+    });
+  expect(await pixel()).toBe(true);
+  await page.evaluate(async () => {
+    const c = document.querySelector('canvas') as HTMLCanvasElement;
+    const lose = c.getContext('webgl2')?.getExtension('WEBGL_lose_context');
+    lose?.loseContext();
+    await new Promise((ok) => setTimeout(ok, 300));
+    lose?.restoreContext();
+  });
+  // The program is in use again only when the page has finished building it.
+  await expect.poll(pixel).toBe(true);
+});
+
+test('a hand turns the scene sideways, and only a click opens a byte', async ({
+  page,
+  isMobile,
+}) => {
+  await page.goto('./#/code');
+  await ready(page);
+  await page.waitForTimeout(1800);
+  const at = page.locator('.on .at');
+  const was = await at.textContent();
+  const { width, height } = page.viewportSize() ?? { width: 0, height: 0 };
+  await page.mouse.move(width * 0.3, height * 0.4);
+  await page.mouse.down();
+  await page.mouse.move(width * 0.6, height * 0.4, { steps: 8 });
+  await page.mouse.up();
+  await expect(at).not.toHaveText(was ?? '');
+  await expect(page.locator('.src')).toBeHidden();
+  if (isMobile) await page.touchscreen.tap(width / 2, height * 0.4);
+  else await page.mouse.click(width * 0.3, height * 0.5);
+  await expect(page.locator('.src')).toBeVisible();
+});
+
+test('a slab is either whole or rolled up, wherever the page stops', async ({ page }) => {
+  await page.goto('./#/');
+  await ready(page);
+  // The first slab falls from the sky on a first visit.
+  await page.waitForTimeout(1600);
   const cut = await page.evaluate(async () => {
     const bad: string[] = [];
     const end = document.documentElement.scrollHeight - innerHeight;
     for (let y = 0; y < end; y += innerHeight * 0.37) {
       scrollTo(0, y);
       await new Promise((ok) => setTimeout(ok, 260));
-      for (const c of document.querySelectorAll('main.on .c')) {
-        const { top, bottom, height } = c.getBoundingClientRect();
+      for (const c of document.querySelectorAll<HTMLElement>('main.on .c:not(.gone)')) {
+        const { top, bottom } = c.getBoundingClientRect();
         // Only a slab taller than the screen may pass under the header, while it is being read.
-        if (height > innerHeight - 92 || top > 48 || bottom < 48) continue;
-        if (!c.classList.contains('gone')) bad.push(`${c.parentElement?.id} at ${Math.round(y)}`);
+        if (c.style.position && (top < 46 || bottom > innerHeight + 1))
+          bad.push(`${c.parentElement?.id} at ${Math.round(y)}: ${top} to ${bottom}`);
       }
     }
     return bad;
@@ -339,9 +391,9 @@ test('with storage forbidden everything still works', async ({ page }) => {
         },
       });
   });
-  await page.goto('./#/lot');
+  await page.goto('./#/');
   await ready(page);
-  await page.locator('#enname').fill('Ann');
+  await page.locator('.on [name=name]').fill('Ann');
   await page.locator('[data-b=ena5]').click();
   await expect(page.locator('.on [role=status]')).toContainText('3 bytes');
 });
@@ -367,22 +419,22 @@ test('the first visit has a way in, and any key finishes it', async ({ page }) =
 });
 
 test('the language changes in place: scroll, form and history stay', async ({ page }) => {
-  await page.goto('./#/lot');
+  await page.goto('./#/byte');
   await ready(page);
   await page.evaluate(() => ((window as unknown as { same: boolean }).same = true));
-  await page.locator('#enname').fill('Ann');
+  await page.locator('#enbyte').fill('Ann');
   await page.locator('.on [data-lang]').click();
-  await expect(page).toHaveURL(/#\/ru\/lot$/);
-  await expect(page.locator('#runame')).toHaveValue('Ann');
-  await expect(page.locator('#runame')).toBeInViewport();
+  await expect(page).toHaveURL(/#\/ru\/byte$/);
+  await expect(page.locator('#rubyte')).toHaveValue('Ann');
+  await expect(page.locator('#rubyte')).toBeInViewport();
   await expect(page.locator('.on [data-lang]')).toBeFocused();
   await expect(page.locator('.tag')).toContainText('→');
   await expect(page.locator('[role=status][lang=ru]')).toHaveText('Русский');
-  await expect(page.locator('.on [data-b=rua5]')).toContainText('Построить дом');
+  await expect(page.locator('.on [data-b=ruc2]')).toContainText('Найти');
   await page.goBack();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-  await expect(page.locator('#enname')).toBeInViewport();
-  await expect(page.locator('.on [data-b=ena5]')).toContainText('Build the house');
+  await expect(page.locator('#enbyte')).toBeInViewport();
+  await expect(page.locator('.on [data-b=enc2]')).toContainText('Go');
   expect(await page.evaluate(() => (window as unknown as { same: boolean }).same)).toBe(true);
 });
 

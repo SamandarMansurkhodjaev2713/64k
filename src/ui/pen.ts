@@ -44,16 +44,14 @@ export function pen(text: string, weight = 1.55): string {
   return `<svg aria-hidden=true viewBox="${o} ${o} ${w.toFixed(2)} ${h.toFixed(2)}" style="--w:${w.toFixed(2)}"><path d="${d}" fill=none stroke=currentColor stroke-width=${weight} stroke-linecap=square stroke-miterlimit=3 /></svg>`;
 }
 
-/** The headline's own markup is the plan: <br> breaks a line, <wbr> breaks it only on a phone. */
-export const plan = (e: HTMLElement, br = '|', wbr = '') =>
-  (e.dataset.pen ??= e.innerHTML.replaceAll('&nbsp;', ' '))
-    .replaceAll('<wbr>', wbr)
-    .replaceAll('<br>', br);
+/** The headline's own markup is the plan: <br> breaks a line. */
+export const plan = (e: HTMLElement, br = '|') =>
+  (e.dataset.pen ??= e.innerHTML.replaceAll('&nbsp;', ' ')).replaceAll('<br>', br);
 
 /** Replaces the look of every headline, and leaves its text for screen readers. */
-export function letter(root: ParentNode, phone: boolean): void {
+export function letter(root: ParentNode): void {
   for (const e of root.querySelectorAll<HTMLElement>('h1,h2,.logo')) {
-    const lines = plan(e, '|', phone ? '|' : '');
+    const lines = plan(e);
     e.innerHTML = `<span class=v>${plan(e, '')}</span>${pen(lines)}`;
   }
 }

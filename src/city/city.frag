@@ -3,7 +3,7 @@ precision highp float;
 precision highp int;
 precision highp usampler2D;
 // Everything the page tells the shader. The build writes each name as its place in the array.
-uniform vec3 D[10];
+uniform vec3 D[11];
 uniform usampler2D plots, roofs;
 out vec4 ink;
 
@@ -23,11 +23,14 @@ float edge(vec2 g, vec2 c, float s, vec2 d) {
   return min(e.x, e.y);
 }
 
+// How far behind the front of the wave a point is.
+float passed(vec2 p) { return wave.z - length(p - wave.xy); }
+
 // Crosses a whole block in one stride while the ray is above its tallest roof,
 // and goes building by building only below it.
 bool walk(vec3 p, vec3 d, int steps) {
   d += vec3(equal(d, vec3(0))) * 1e-6;
-  float sky = built < 1.5e5 ? 40. : TALL, t = p.y > sky && d.y < 0. ? (sky - p.y) / d.y : 0.;
+  float sky = built < 1.5e5 ? 40. : wave.z > 0. ? 30. : TALL, t = p.y > sky && d.y < 0. ? (sky - p.y) / d.y : 0.;
   side = -1.;
   for (int i = 0; i < steps; i++) {
     vec3 q = p + d * t;
@@ -39,7 +42,7 @@ bool walk(vec3 p, vec3 d, int steps) {
     uvec2 roof = texelFetch(roofs, ivec2(l), 0).rg;
     // Bytes land in the order they stand in the file: the second channel is the block's own number.
     float age = (built - float(roof.g) * 256.) / 24000.;
-    float top = !in_ || age < 0. ? 0. : age < 2.2 ? sky : float(roof.r) / 255. * TALL * grown;
+    float top = !in_ || age < 0. ? 0. : age < 2.2 ? sky : float(roof.r) / 255. * TALL * grown * (wave.z > 0. ? 2.2 : 1.);
     float s = edge(q.xz, b, 17., d.xz) + .002;
     if (q.y > top && q.y + d.y * s > top) { t += s; continue; }
     if (!in_) { hit = -p.y / d.y; side = 0.; paved = true; plot = uvec4(0, 0, 0, 63); return true; }
@@ -49,6 +52,10 @@ bool walk(vec3 p, vec3 d, int steps) {
     plot = paved ? uvec4(0, 0, 0, texelFetch(plots, ivec2(l * 16. + min(m, 15.)), 0).a & 63u) : texelFetch(plots, cell, 0);
     float h = float(plot.r) / 255. * TALL * grown;
     lift = 0.;
+    if (wave.z > 0.) {                    // the houses it passes jump up and come down
+      float x = passed(c) / (5. + wave.z * .07);
+      h *= 1. + min(1.2, wave.z * .03 - .3) * exp(-x * x) * step(10., wave.z);
+    }
     if (age < 2.2 && h > 0.) {
       // It falls as a cube, touches down, then springs up to its value.
       float a = age - hash(float(cell.x + cell.y * 256)) * .6;
@@ -87,6 +94,7 @@ void main() {
     // The disc is drawn flat on the picture: a wide lens would pull it into an egg.
     float z = dot(sun, fwd), a = z > 0. ? length(uv - vec2(dot(sun, right), dot(sun, up)) / z * lens) : 9.;
     k = 1.02 - .2 * exp(-max(d.y, 0.) * 16.) - .5 * exp(-a * 3.6);
+    turned = wave.z > 400.;
     if (a < .125) k = 0.;
     else if (a < .15) k = 1.;
   } else {
@@ -97,7 +105,8 @@ void main() {
     vec3 q = eye + d * t, n = s < 2. ? vec3(0, s == 1. ? -sign(d.y) : 1., 0) : s == 2. ? vec3(-sign(d.x), 0, 0) : vec3(0, 0, -sign(d.z));
     vec2 f = fract(q.xz);
     far = t;
-    warm = .7 - length(q.xz - lamp.xy) / lamp.z;
+    // A wall right in front of the eyes would be one flat field of colour.
+    warm = min(.7, t * .06 - .1) - length(q.xz - lamp.xy) / lamp.z;
     float lit = max(dot(n, sun), 0.), glow = float(v.g) / 255.;
     if (lit > 0. && t < 400. && walk(q + n * .004 - d * .002, sun, 90)) lit = 0.;
     uint part = v.a & 63u;
@@ -132,7 +141,9 @@ void main() {
         bool bit = (int(v.b) >> clamp(int(y), 0, 7) & 1) == 1;
         if (glow > .1) k = 1.;
         // The other cities of a heavy page are not the visitor's.
-        bool own = (v.a & 64u) > 0u && max(q.x, q.z) < 272.;
+        // Behind the wave most windows go out soon, and a few stay lit for long.
+        float w0 = passed(q.xz);
+        bool own = (v.a & 64u) > 0u && max(q.x, q.z) < 272. || w0 > 0. && w0 < wave.z * (.1 + pow(hash(float(at.x + at.y * 256)), 6.));
         // Farther off his windows grow, or they would be single specks of colour.
         bool pane = abs(fract(y) - .5) < .27 + (own ? px : 0.) && abs(w - .5) < .2 + (own ? px : 0.);
         rim = min(rim, h + foot - q.y);
@@ -156,7 +167,8 @@ void main() {
   }
   // Night does not fade in: it runs over the city from the camera to the horizon.
   float front = night >= 1. ? 1e9 : night <= 0. ? -1. : 90. * night / (1.001 - night);
-  if (far < front) turned = !turned;
+  // The wave takes the night with it.
+  if (far < front || far < 1e4 && passed(eye.xz + d.xz * far) > 0.) turned = !turned;
   if (turned && !alive) k = 1. - k;
   // The colour takes the first dots of the same matrix, so lit paper stays an even print.
   float dot_ = bayer(ivec2(gl_FragCoord.xy));

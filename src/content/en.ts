@@ -1,6 +1,6 @@
 /**
  * All English words of the site. {name} is replaced at build time by a number the build
- * has measured, `|` breaks a headline into lines and `/` breaks it only on a phone.
+ * has measured, and `|` breaks a headline into lines.
  */
 export const en = {
   title: '64K. Hosting that counts every byte',
@@ -16,40 +16,36 @@ export const en = {
 
   top: {
     h: 'Every byte|is a house',
-    p: '64K hosts small sites and counts what they weigh. This one is {size} bytes, and you are looking at all of them.',
+    p: 'Hosting for small sites. This one has {size} bytes. Write your name, and it becomes a house.',
+    label: 'Your name',
+    go: 'Build',
     a: 'Deploy a repo',
-    b: 'See prices',
-    hint: 'Windows light up under your hand. Open a house and they stay lit.',
     flat: 'No WebGL here, so this is the plan of the city: one dot for one byte.',
   },
   street: {
     h: 'You are standing|in this text',
-    p: '{english} houses hold the English words and the tags around them. The letter e is 101 storeys high. A space is only 32.',
-    q: 'Every push to 64K gets an address of its own, just like every byte here.',
+    p: 'The English text and its tags are {english} houses. The letter e has 101 storeys, a space only 32.',
   },
   plan: {
     h: 'Sixteen by|sixteen',
-    p: 'Sixteen houses make a street and sixteen streets make a block of 256 bytes. The quarter below is the stylesheet, {styles} bytes.',
-    q: 'Each deploy comes with a plan like this one. The heavy quarter is easy to spot.',
+    p: 'Sixteen houses make a street, 256 make a block. This is the stylesheet, {styles} bytes.',
   },
   house: {
     h: 'Eight windows,|one letter',
-    p: 'Each window is a bit. Lit is one, dark is zero. This house is the first letter of the headline you have just read.',
-    q: 'The arrows walk to the house next door.',
+    p: 'A window is a bit: lit is one, dark is zero. This house is the first letter of the headline.',
   },
   code: {
     h: 'Lights on|means running',
-    p: 'A street lights up while its function runs. {script} bytes of script, no framework, and the brightest street right now is the one that draws it.',
-    q: 'Set a limit for your page. One byte over it and the build stops.',
+    p: 'A street is lit while its function runs. The brightest one draws this city.',
   },
   centre: {
     h: 'Downtown|speaks Russian',
-    p: 'A Cyrillic letter takes two bytes, and the first is 208 or 209. So the tallest quarter, {russian} houses, is this same site in Russian.',
+    p: 'A Cyrillic letter takes two bytes, and the first is 208 or 209. Those are the tallest houses here.',
     a: 'Read it in Russian',
   },
   receipt: {
     h: 'The receipt',
-    p: 'We print one for every deploy. This is ours.',
+    p: 'We print one for every deploy.',
     part: 'Quarter',
     from: 'Address',
     bytes: 'Bytes',
@@ -65,22 +61,15 @@ export const en = {
     house: 'House of',
     total: 'Total',
     left: 'Left of 65,536',
-    q: 'No pictures. Even the headlines are drawn by the script.',
   },
   many: {
     h: 'The usual page|is 37 of these',
-    p: 'In 2025 the median page weighed 2,412 kB. Built the same way, it takes almost 37 cities of 64 KiB.',
-    src: 'HTTP Archive, Web Almanac 2025',
+    p: 'The median page of 2025 weighed 2,412\u00a0kB.',
+    src: 'Web Almanac 2025',
     a: 'What that costs',
   },
   lot: {
-    h: 'There is still|room',
-    p: '{free} bytes of this file are empty land. Write your name and its bytes will build a house here.',
-    label: 'Your name',
-    go: 'Build the house',
-    stay: 'It is kept in this browser only.',
-    again: 'Another name',
-    a: 'Deploy a repo',
+    h: 'The whole file',
   },
 
   pricing: {
@@ -133,7 +122,6 @@ export const en = {
     a: 'To the first byte',
     b: 'Prices',
   },
-  foot: 'After the last byte, zeros.',
 };
 
 export type Copy = typeof en;

@@ -56,7 +56,7 @@ export function menu(): void {
   const two = innerWidth < 1100;
   const base = ru() ? '#/ru/' : '#/';
   const chapters = all('main:not([data-p="404"]) section')
-    .filter((s) => !/house|street|centre|plan|byte|legend/.test(s.id))
+    .filter((s) => !/house|street|centre|plan|file|byte|legend/.test(s.id))
     .map((s) => {
       const h = $('h1,h2', s);
       const tag = file.text.indexOf('<h', file.text.indexOf(`id=${s.id} `));

@@ -5,14 +5,14 @@ import { live } from '../content/live.ts';
 import { loop, play, site } from '../state.ts';
 import { $$, on, mute } from './dom.ts';
 
-/** Skyline of a run of bytes. `down` flattens it from the left, as the city does. */
+/** Skyline of every fourth byte of a run: houses wide enough to be seen as houses. */
 function skyline(a: number, b: number, t = 1): string {
   ran(skyline);
-  const n = b - a;
+  const n = (b - a) >> 2;
   let d = 'M0 32';
   for (let i = 0; i < n; i++) {
     const k = t < 0.24 ? 1 - t / 0.24 : clamp(((t - 0.24) / 0.76) * 1.7 - (i / n) * 0.7);
-    d += `V${(32 - (B[a + i] / 255) * 30 * k).toFixed(1)}H${i + 1}`;
+    d += `V${(32 - (B[a + i * 4] / 255) * 30 * k).toFixed(1)}H${i + 1}`;
   }
   return d + 'V32Z';
 }
@@ -27,7 +27,7 @@ export function dress(root: ParentNode): void {
     const n = r[1] - r[0];
     b.insertAdjacentHTML(
       'beforeend',
-      `<small>${n}${live[site.lang].b}</small><svg class=sky aria-hidden=true preserveAspectRatio=none viewBox="0 0 ${n} 32"><path d="${skyline(...r)}"/></svg>`,
+      `<small>${n}${live[site.lang].b}</small><svg class=sky aria-hidden=true preserveAspectRatio=none viewBox="0 0 ${n >> 2} 32"><path d="${skyline(...r)}"/></svg>`,
     );
     const glow = (to: number[]) => () => {
       point(...to);

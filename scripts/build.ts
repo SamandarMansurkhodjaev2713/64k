@@ -15,7 +15,7 @@ const size = (s: string) => new TextEncoder().encode(s).length;
 
 /** Names inside the shader that nobody outside it uses, longest first. */
 const SHORT =
-  'ALIVE alive warm dot_ foot high lift roof turned grown bayer steps along paved plot cell edge walk hash side road glow part fine line pane front TALL GAP in_ far lit rim hit way car top'.split(
+  'ALIVE alive warm dot_ foot high lift roof turned grown bayer steps along paved plot cell edge walk hash side road glow part fine line pane front TALL GAP in_ far lit rim hit way car top passed'.split(
     ' ',
   );
 
@@ -35,6 +35,7 @@ const PLACE: Record<string, string> = {
   built: '[7].z',
   land: '[8].x',
   lamp: '[9]',
+  wave: '[10]',
 };
 
 /** Words of the language itself that repeat too often to be written out. */

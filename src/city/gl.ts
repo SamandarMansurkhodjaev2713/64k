@@ -26,12 +26,15 @@ export function webgl(canvas: HTMLCanvasElement, frag: string, woke: () => void)
   const got = canvas.getContext('webgl2', { antialias: false });
   if (!got) return null;
   const gl = got;
-  const data = new Float32Array(30);
+  const data = new Float32Array(33);
   let program: WebGLProgram;
   let place: WebGLUniformLocation | null = null;
+  let quick: unknown;
 
   function setup(): void {
     place = null;
+    // Asked again every time: a context that comes back has forgotten its extensions.
+    quick = gl.getExtension('KHR_parallel_shader_compile');
     program = gl.createProgram();
     [VERT, frag].forEach((src, i) => {
       // The two kinds of shader stand next to each other: 35633 and 35632.
@@ -50,8 +53,6 @@ export function webgl(canvas: HTMLCanvasElement, frag: string, woke: () => void)
       else gl.texStorage2D(TEXTURE_2D, 1, RGBA8UI, 256, 256);
     }
   }
-  const quick = gl.getExtension('KHR_parallel_shader_compile');
-
   function ready(): boolean {
     if (place || gl.isContextLost()) return !!place;
     if (quick && !gl.getProgramParameter(program, COMPLETION_STATUS)) return false;
@@ -84,7 +85,7 @@ export function webgl(canvas: HTMLCanvasElement, frag: string, woke: () => void)
     // The order is the one PLACE has in the build script.
     [cam.eye, cam.right, cam.up, cam.fwd, cam.sun].forEach((v, i) => data.set(v, i * 3));
     data.set([w, h, p.lens, p.sx, p.sy, p.night, time, p.cities, life.built, land], 15);
-    data.set(life.lamp, 27);
+    data.set([...life.lamp, ...life.wave], 27);
     gl.uniform3fv(place, data);
     gl.drawArrays(4, 0, 3);
     return false;

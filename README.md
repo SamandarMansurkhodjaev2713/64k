@@ -10,10 +10,11 @@ There are no libraries, fonts, pictures or styles from outside. Everything is bl
 
 ## What to try
 
+- Write a name on the first screen. Its bytes become a house, a wave of light runs from it over all the others, and the camera pulls back until the whole file is in view. The receipt gains a line.
 - Click any house. It rises, and a line leads to its character in the source.
 - Move the pointer: windows light up under it, stay lit for a while along the way, and the sun follows. Without a pointer the light goes where the camera looks.
 - Open the menu. It is a hex dump of the page, and the headlines in it stand at their real addresses.
-- Write a name on the last screen. Its bytes build a house, and the receipt gains a line.
+- Drag sideways, with a mouse or a finger. The city turns, then swings back.
 - Open `#/0x3A2F`, or any other address up to the end of the file.
 
 ## Run

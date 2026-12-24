@@ -17,14 +17,14 @@ import {
   touch,
 } from './city/life.ts';
 import { paper } from './city/paper.ts';
-import { block, closer, gate, view } from './city/scenes.ts';
+import { block, closer, EVENT, gate, home, view, voyage } from './city/scenes.ts';
 import { pick } from './city/walk.ts';
 import type { Lang } from './content/live.ts';
 import { loop, ru, site } from './state.ts';
 import { snap, turn } from './ui/bits.ts';
 import { dress } from './ui/buttons.ts';
 import { $, $$, all, here, html, land, memory, on, mood, mute } from './ui/dom.ts';
-import { address, byte, deploy, enter, name, price, unfold } from './ui/forms.ts';
+import { address, byte, deploy, enter, name, price } from './ui/forms.ts';
 import { menu } from './ui/menu.ts';
 import { letter } from './ui/pen.ts';
 import { aim, open, shut, tether } from './ui/source.ts';
@@ -66,7 +66,8 @@ function size(): void {
 /* ---------- where the scroll has brought us ---------- */
 
 const sceneOf = (s: HTMLElement) => s.id.split('/').pop() || 'top';
-let stops: { scene: string; a: number; b: number }[] = [];
+/** A slab stands still from `a` to `b` while the city moves behind it. */
+let stops: { scene: string; a: number; b: number; pin: boolean; slab: HTMLElement }[] = [];
 let flight: { from: Pose; t: number; ms: number } | null = null;
 let shown = '';
 /** The first two seconds of a visit. */
@@ -79,17 +80,68 @@ function settleDown(): void {
 function measure(): void {
   const h = innerHeight;
   stops = all('main.on section').map((s) => {
+    const slab = s.firstElementChild as HTMLElement;
+    const css = getComputedStyle(s);
+    const [up, down] = [parseFloat(css.paddingTop), parseFloat(css.paddingBottom)];
+    const tall = slab.offsetHeight;
+    // A slab that fits is held in place, the first one under the header and the rest at the
+    // foot of the screen. A long one, and a pair of them, scroll like any page.
+    const pin = !s.children[1] && tall < h - 92;
+    const y = s.matches('.t') && !site.phone ? up : h - down - tall;
+    slab.style.position = pin ? 'sticky' : '';
+    slab.style.top = pin ? `${y}px` : '';
     const top = s.offsetTop;
-    return { scene: sceneOf(s), a: top, b: Math.max(top, top + s.offsetHeight - h) };
+    const a = pin ? Math.max(0, top + up - y) : top;
+    const b = top + s.offsetHeight - (pin ? down + tall + y : h);
+    return { scene: sceneOf(s), a, b: Math.max(a, b), pin, slab };
   });
   aim();
 }
+/** Where to scroll for a section: its slab has just opened. */
+const goal = (s: HTMLElement | null) =>
+  s ? (stops.find((q) => q.slab === s.firstElementChild)?.a ?? 0) : 0;
+
+/** Slabs roll up like blinds when their turn is over and open where they stand. */
+function blinds(): void {
+  for (const { a, b, pin, slab } of stops)
+    slab.classList.toggle(
+      'gone',
+      tour >= 0 ||
+        (pin
+          ? scrollY < a - 2 || scrollY > b + 2
+          : slab.getBoundingClientRect().bottom < innerHeight * 0.4),
+    );
+}
+/** The visitor's event: how long ago the name was given, or -1, and the view it began from. */
+let tour = -1;
+let origin: Pose;
+/** Afterwards the whole file stays in view until the page is scrolled. */
+let stay = -1;
+/** How far a hand has turned the scene. */
+let spin = 0;
+let grip: number | null = null;
+
+function event(): void {
+  if (site.calm || flat) return;
+  // Quick hands can be done before the first frame, when the camera stands nowhere yet.
+  origin = { ...(cam.pose ?? target()) };
+  tour = 0;
+  life.lodge.up = -0.7;
+}
+function calmDown(): void {
+  tour = -1;
+  life.wave = [0, 0, 0];
+  stay = scrollY;
+  loop.wake();
+}
+
 function target(): Pose {
   const y = scrollY;
   let i = 0;
   while (i < stops.length - 1 && y > (stops[i].b + stops[i + 1].a) / 2) i++;
   const s = stops[i];
   if (s.scene !== shown) arrive(s.scene);
+  if (stay >= 0) return closer(voyage(origin, EVENT.end));
   const through = (k: number) => {
     const q = stops[k];
     return clamp((y - q.a + innerHeight / 2) / (q.b - q.a + innerHeight));
@@ -101,7 +153,7 @@ function target(): Pose {
   // Half of the way is linear, so the camera never stands still under a moving hand.
   const e = (t + t * t * (3 - 2 * t)) / 2;
   const [a, b] = [view(stops[j].scene, through(j)), view(stops[j + 1].scene, through(j + 1))];
-  return closer(blend(a, b, e, Math.min(20, 9 + Math.hypot(a.x - b.x, a.z - b.z) / 16)));
+  return closer(blend(a, b, e, Math.min(14, 7 + Math.hypot(a.x - b.x, a.z - b.z) / 20)));
 }
 
 /** A new section: its words light up, and some sections have their own business in the city. */
@@ -161,7 +213,22 @@ function frame(now: number): void {
     busy = true;
   }
   let to = target();
-  if (flight) {
+  if (grip === null) spin *= Math.exp(-dt / 2600);
+  if (Math.abs(spin) > 0.002) busy = true;
+  else spin = 0;
+  to.yaw += spin;
+  if (tour >= 0) {
+    // By the clock: on a slow machine the event has fewer frames, but it is not longer.
+    tour += Math.min(gap, 300);
+    to = voyage(origin, tour);
+    // Slow through the first streets, then faster than the camera can leave.
+    const k = Math.max(0, tour - EVENT.wave) / (EVENT.end - EVENT.wave);
+    life.wave = [...home(), 1600 * k ** 3];
+    busy = true;
+    if (tour > EVENT.end) calmDown();
+  }
+  if (tour >= 0) flight = null;
+  else if (flight) {
     flight.t = Math.min(1, flight.t + dt / flight.ms);
     const t = flight.t;
     if (entry) {
@@ -199,10 +266,11 @@ function frame(now: number): void {
 
   if (draw?.draw(clock % 600, file.parts.length - 1, changed)) busy = true;
   tether();
+  blinds();
   where();
 
   // If the card cannot keep up, the print grows coarser once and stays so: it never jumps back.
-  if (busy && gap < 200 && !flat) {
+  if (busy && gap < 200 && !flat && tour < 0) {
     slow.ms += gap;
     slow.n++;
     const k = slow.ms / slow.n / 17;
@@ -240,23 +308,18 @@ function where(): void {
     html.style.cursor = hit < 0 ? '' : 'pointer';
   }
   // Windows light up around it, and stay lit for a while along the way it has gone.
-  touch(under, clamp(p.dist / 6, 2, 9));
-  // Among many cities the light lies on the first one: this page, where the visitor is now.
-  bright = p.dist > 999 ? [136, 136, 330] : [...place(under), 1.7 * Math.sqrt(p.dist)];
+  if (tour < 0 && p.dist < 200) touch(under, clamp(p.dist / 6, 2, 7));
+  // From high above the light lies on what is the visitor's: his house, and then this very page.
+  bright =
+    p.dist > 999
+      ? [136, 136, 330]
+      : [
+          ...(tour >= 0 || p.dist > 200 ? home() : place(under)),
+          1.7 * Math.sqrt(Math.max(p.dist, 7)),
+        ];
   const e = here('.at');
   const text = (file.approx ? '≈ ' : '') + hex(Math.max(0, site.byte < 0 ? under : site.byte));
   if (e.textContent !== text) e.textContent = text;
-  let low = false;
-  for (const c of all('main.on .c')) {
-    const { top, bottom, height } = c.getBoundingClientRect();
-    // A slab that reaches the header rolls up line by line: it is never cut in two. One that is
-    // taller than the screen is first read to its last lines.
-    const gone = height > innerHeight - 92 ? bottom < innerHeight * 0.4 : top < 56;
-    c.classList.toggle('gone', gone);
-    low ||= !gone && top < innerHeight && bottom > innerHeight - 66;
-  }
-  // On a phone the button that hands over the city must not lie on the words.
-  mood('lap', low);
 }
 const link = (o: number) => `#/${ru() ? 'ru/' : ''}${hex(o)}`;
 
@@ -302,7 +365,8 @@ function route(first = false): void {
     (page ? ($('.v', head) ?? head).textContent + '. ' : '') +
     (page ? '64K' : site.root.dataset.title);
   release();
-  if (spoke) letter(site.root, site.phone);
+  if (moved) stay = tour = -1;
+  if (spoke) letter(site.root);
   if (file.text) dress(site.root);
   measure();
   flown = false;
@@ -332,9 +396,8 @@ function route(first = false): void {
       open(byte0);
       park();
     }
-  } else if (moved || spoke) scrollTo({ top: section?.offsetTop ?? 0, behavior: 'instant' });
-  else if (at < 0)
-    scrollTo({ top: section?.offsetTop ?? 0, behavior: site.calm ? 'instant' : 'smooth' });
+  } else if (moved || spoke) scrollTo({ top: goal(section), behavior: 'instant' });
+  else if (at < 0) scrollTo({ top: goal(section), behavior: site.calm ? 'instant' : 'smooth' });
   if (at >= 0) {
     if (file.text) open(at, !first);
     park();
@@ -365,6 +428,15 @@ const bare = (e: Event) => {
 };
 
 on(window, 'pointermove', (e) => {
+  if (grip !== null && !site.hand) {
+    // Sideways only: up and down belong to the scroll.
+    spin += ((e.clientX - grip) / innerWidth) * 2.4;
+    moved += Math.abs(e.clientX - grip);
+    grip = e.clientX;
+    if (touched) [hand.x, hand.y] = plane(e);
+    asked = 0;
+    loop.wake();
+  }
   if (e.pointerType === 'mouse') {
     [hand.x, hand.y] = plane(e);
     hand.on = true;
@@ -442,12 +514,17 @@ on(window, 'pointerdown', (e) => {
   // A finger moves the sun too, and the sun stays there until the next section.
   touched = e.pointerType !== 'mouse';
   mood('tap', touched);
+  if (bare(e)) grip = e.clientX;
   if (touched && bare(e)) {
     [hand.x, hand.y] = plane(e);
     hand.on = hand.bare = true;
     loop.wake();
   }
 });
+
+for (const end of ['pointerup', 'pointercancel'] as const) on(window, end, () => (grip = null));
+// A drag over the city must not select the words.
+on(window, 'mousedown', (e) => bare(e) && mute(e));
 
 function hold(): void {
   const p = cam.pose as Pose;
@@ -488,8 +565,6 @@ on(document, 'click', (e) => {
     loop.wake();
   }
   if (t.closest('.at')) location.hash = link(Math.max(0, under));
-  const again = t.closest<HTMLElement>('.re');
-  if (again) unfold(again);
   const skip = t.closest('[data-skip]');
   if (skip) {
     mute(e);
@@ -518,7 +593,7 @@ on(document, 'input', (e) => {
 on(document, 'submit', (e) => {
   mute(e);
   const f = e.target as HTMLFormElement;
-  if (f.dataset.f === 'name') name(f);
+  if (f.dataset.f === 'name' && name(f)) event();
   if (f.dataset.f === 'deploy') void deploy(f);
   if (f.dataset.f === 'byte') {
     const n = byte(f);
@@ -538,6 +613,7 @@ on(window, 'keydown', (e) => {
 });
 // Any impatience finishes the construction at once.
 function hasten(): void {
+  if (tour > EVENT.near) calmDown();
   if (file.text) life.built = DONE;
   if (!entry) return;
   flight = cam.pose = null;
@@ -551,6 +627,10 @@ on(
   'scroll',
   () => {
     if (Math.abs(scrollY - parked) > innerHeight / 4) flown = false;
+    if (stay >= 0 && Math.abs(scrollY - stay) > 40) {
+      stay = -1;
+      flight = { from: { ...(cam.pose as Pose) }, t: 0, ms: 1600 };
+    }
     loop.wake();
   },
   { passive: true },
@@ -558,11 +638,12 @@ on(
 on(window, 'hashchange', () => route());
 on(window, 'visibilitychange', () => loop.wake());
 // A folded form or a printed log moves everything below it.
-new ResizeObserver(measure).observe(document.body);
+const watch = new ResizeObserver(measure);
+for (const e of $$('body,.c')) watch.observe(e);
 on(window, 'resize', () => {
   const was = site.phone;
   size();
-  if (was !== site.phone) letter(site.root, site.phone);
+  if (was !== site.phone) letter(site.root);
   loop.wake();
 });
 
