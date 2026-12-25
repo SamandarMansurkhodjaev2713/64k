@@ -93,8 +93,7 @@ export const en = {
     p: 'Put them in 64k.toml at the root of the repo and push.',
     build: 'The command that builds the site.',
     serve: 'The folder it leaves behind.',
-    limit:
-      'The most one page may weigh, in bytes. One more and the build stops and names its address.',
+    limit: 'The most one page may weigh, in bytes. One more and the build stops.',
     h2: 'Go to a byte',
     p2: 'Every byte here has an address you can send to someone.',
     label: 'Address',
@@ -105,7 +104,7 @@ export const en = {
       ['White or black quarter', 'Neighbouring parts of the file are printed in reverse.'],
       ['Pink', 'Your own bytes.'],
       ['Cars', 'Set bits. They drive in the order they stand in the file.'],
-      ['Sound', 'The same bytes, played. Empty land is silent.'],
+      ['Sound', 'The same bytes, played.'],
     ],
     a: 'Deploy a repo',
   },
@@ -121,8 +120,8 @@ export const en = {
   },
   lost: {
     h: 'Nothing built|at 0x194',
-    p: '404 in hexadecimal is 0x194. That plot is kept empty, and so is the address you asked for.',
-    a: 'To the first byte',
+    p: '404 in hexadecimal is 0x194. The address you asked for is empty too.',
+    a: 'Home',
     b: 'Prices',
   },
 };

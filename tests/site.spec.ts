@@ -76,6 +76,27 @@ test('gzip on the host does not change the numbers', async ({ page }) => {
   await expect(page.locator('.src p')).toContainText(` ${file[o]} `);
 });
 
+test('a link in a messenger has a picture, and the page itself never loads it', async ({
+  page,
+}) => {
+  expect(text).toMatch(/og:image content=https:\/\/\S+\/64k\/cover\.jpg>/);
+  for (const name of ['og:title', 'og:description', 'twitter:card']) expect(text).toContain(name);
+  const asked: string[] = [];
+  page.on('request', (r) => asked.push(r.url()));
+  await page.goto('./#/');
+  await ready(page);
+  expect(asked.filter((u) => /cover/.test(u))).toEqual([]);
+  const answer = await page.request.get('./cover.jpg');
+  expect((await answer.body()).length).toBeLessThan(300_000);
+  const size = await page.evaluate(async () => {
+    const i = new Image();
+    i.src = './cover.jpg';
+    await i.decode();
+    return [i.naturalWidth, i.naturalHeight];
+  });
+  expect(size).toEqual([1200, 630]);
+});
+
 test('mouse: from the city to a finished deploy, and home', async ({ page }) => {
   // The first screen has only the field for a name.
   await page.goto('./#/many');
@@ -417,6 +438,28 @@ test('a new page or language has its words in the first frame, and no others', a
         .map((c) => c.parentElement?.id);
     }, to);
     expect(words, to).toEqual([to.slice(1)]);
+  }
+});
+
+test('a change of the language does not make the page longer than its last slab', async ({
+  page,
+}) => {
+  await page.goto('./#/many');
+  await ready(page);
+  await page.locator('.on .lang').click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
+  await page.waitForTimeout(1200);
+  for (const [to, id] of [
+    ['#/ru/many', '/ru/many'],
+    ['#/ru/deploy', '/ru/deploy'],
+  ]) {
+    await page.evaluate(async (to) => {
+      history.pushState(null, '', to);
+      dispatchEvent(new Event('popstate'));
+      scrollTo(0, 1e5);
+      await new Promise((ok) => setTimeout(ok, 700));
+    }, to);
+    await expect(page.locator(`[id="${id}"] .c`).first()).not.toHaveClass(/gone/);
   }
 });
 

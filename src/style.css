@@ -88,9 +88,11 @@ dialog {
   stroke: #000;
   stroke-width: 6;
 }
+/* It is held at the top, or the spoken line after the page would make the page longer. */
 .v,
 .skip:not(:focus) {
   position: absolute;
+  top: 0;
   width: 1px;
   overflow: hidden;
   clip-path: inset(50%);
@@ -310,8 +312,10 @@ input:not([type='range']) {
   left: var(--m);
   bottom: var(--m);
 }
+/* A hand cannot press what it does not see. The keyboard can go there, and then it opens. */
 .gone:not(:has(:focus-visible)),
 .ev .gone {
+  pointer-events: none;
   clip-path: inset(0 0 100%);
 }
 .c > p,

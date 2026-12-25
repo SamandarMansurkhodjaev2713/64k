@@ -71,21 +71,21 @@ Addresses use the hash because a static host has exactly one real address here. 
 
 ## Measurements
 
-MacBook Pro with M1 Pro, Chromium in a visible window on a 120 Hz screen, local server, 24 December 2026. “Phone” is 390×844 with the processor slowed four times, on the same machine.
+MacBook Pro with M1 Pro, Chromium in a visible window on a 120 Hz screen, local server, December 2026. “Phone” is 390×844 with the processor slowed four times, on the same machine.
 
-|                                                         | Desktop           | Phone                              |
-| ------------------------------------------------------- | ----------------- | ---------------------------------- |
-| Size of the file                                        | 65,263 bytes      |                                    |
-| Sent with gzip                                          | 28 KB             |                                    |
-| Largest contentful paint                                | 104 ms            | 296 ms                             |
-| Scrolling the home page: median, 95 %, slowest          | 8.3, 9.2, 9.4 ms  | 8.3, 9.2, 17.4 ms                  |
-| The house, the wave and the way out to 37 cities, 9.6 s | 8.3, 9.2, 16.6 ms | 8.3, 9.2, 58 ms, one frame over 25 |
-| Way in: slowest frame                                   | 42 ms             | 108 ms                             |
-| Opening the menu: slowest frame                         | 9 ms              | 76 ms                              |
-| Changing the language: until the first letters          | 80 ms             | 192 ms                             |
-| Layout shift                                            | 0                 | 0                                  |
+|                                                         | Desktop           | Phone             |
+| ------------------------------------------------------- | ----------------- | ----------------- |
+| Size of the file                                        | 65,246 bytes      |                   |
+| Sent with gzip                                          | 28 KB             |                   |
+| Largest contentful paint                                | 104 ms            | 296 ms            |
+| Scrolling the home page: median, 95 %, slowest          | 8.3, 9.6, 17.8 ms | 8.3, 9.7, 10.3 ms |
+| The house, the wave and the way out to 37 cities, 9.6 s | 8.3, 9.4, 10.4 ms | 8.3, 9.7, 18.3 ms |
+| Way in: slowest frame                                   | 28 ms             | 85 ms             |
+| Opening the menu: slowest frame                         | 33 ms             | 58 ms             |
+| Changing the language: until the first letters          | 57 ms             | 105 ms            |
+| Layout shift                                            | 0                 | 0                 |
 
-The speeds are those of an earlier release. This one has not been measured yet.
+The frame times are from 25 December 2026. Later changes touched only words and the tags in the head. The paint times are those of an earlier release.
 
 The desktop paint time is from three loads without scrolling: 116, 104 and 104 ms. The headline is drawn as a path, so the browser counts the largest piece of text. When a script scrolls the page the browser goes on counting and reports the wall of source code six seconds later.
 
@@ -94,6 +94,8 @@ The desktop paint time is from three loads without scrolling: 116, 104 and 104 m
 `npm run check` runs in Chromium, WebKit and an iPhone-sized WebKit: the way to a finished deploy by mouse and by keyboard, a house with its name, the city in hand by drag and by keys, form errors, both languages, the 404 page, a subfolder, no WebGL, no sound card, sound at 44.1 and 48 kHz, a sound or a frame that fails, reduced motion, forbidden storage, no JavaScript, axe on ten pages, console errors, sideways scroll at eight sizes, words at every stop of the scroll, a page whose script is still on its way.
 
 The page on GitHub Pages is byte for byte the file that was built.
+
+One more file stands beside the page: `cover.jpg`, the picture that messengers show with a link. The page only names its address. It does not load it, and the picture is not part of the 64 KB.
 
 Not checked: real phones, Firefox, screen readers used by a person, and machines without a graphics card since the name moved to the first screen.
 

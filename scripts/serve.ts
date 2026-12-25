@@ -27,7 +27,7 @@ createServer((req, res) => {
   const body = readFileSync(new URL(found ? name : '404.html', dist));
   const zip = /\bgzip\b/.test(req.headers['accept-encoding'] ?? '');
   res.writeHead(found ? 200 : 404, {
-    'content-type': 'text/html; charset=utf-8',
+    'content-type': name.endsWith('.jpg') ? 'image/jpeg' : 'text/html; charset=utf-8',
     'cache-control': args.includes('--watch') ? 'no-store' : 'max-age=600',
     ...(zip && { 'content-encoding': 'gzip' }),
   });

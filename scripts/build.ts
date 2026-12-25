@@ -215,11 +215,14 @@ export async function make(): Promise<string> {
     format: { comments: /^!=/, max_line_len: LINE },
   });
   const head = `<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name=color-scheme content=light><title>${en.title}</title>
-<meta name=description content="Hosting for small sites. This page is a city built from its own bytes.">
+<meta name=description property=og:description content="Hosting for small sites. This page is a city built from its own bytes.">
 `;
   // The plots around 0x194 stay low on purpose: that is where the 404 page stands.
   const lot = `<!--0x194 is kept empty`.padEnd(0x1d0 - size(head) - 3) + '-->\n';
   const icon = `<link rel=icon href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'><path d='M0 0h8v8H7V4H6v4H5V2H3v6H2V5H1v3H0z'/></svg>">\n`;
+  // The picture that messengers show beside a link. It is a file of its own: the page neither loads
+  // it nor counts it.
+  const share = `<meta property=og:title content="${en.title}"><meta property=og:image content=https://samandarmansurkhodjaev2713.github.io/64k/cover.jpg><meta name=twitter:card content=summary_large_image>\n`;
   // The towers of the first paint are the letters of the first line. The last three bits of a
   // letter are the height of its tower, and a space is a street. They stand in the right half, as
   // the real ones do, on the line where the water begins.
@@ -233,7 +236,7 @@ export async function make(): Promise<string> {
     `<svg id=far fill=none viewBox="-21 -29 42 50" preserveAspectRatio=none><path d="M0 0${towers.join('')}"/></svg>` +
     '<canvas id=city aria-hidden=true></canvas><svg id=lead></svg>\n';
   const body = (t: Copy, lang: 'en' | 'ru') => page(t, lang) + '\n';
-  const raw = `${head}${lot}${icon}<!--=styles--><style>${css.code
+  const raw = `${head}${lot}${icon}${share}<!--=styles--><style>${css.code
     .trim()
     .replace(/--(i|p)(nk|aper)\b/g, '--$1')
     .replace(/(--\w): /g, '$1:')
@@ -276,6 +279,7 @@ export async function write(): Promise<number> {
   // A static host answers unknown addresses with this copy, byte for byte the same page.
   copyFileSync(at('dist/index.html'), at('dist/404.html'));
   writeFileSync(at('dist/.nojekyll'), '');
+  copyFileSync(at('docs/media/share.jpg'), at('dist/cover.jpg'));
   const n = size(html);
   for (const p of split(html, n, LIMIT)) console.log(p.name.padEnd(10), hex(p.a), p.b - p.a);
   console.log(`index.html ${n} of ${LIMIT} bytes`);
