@@ -4,6 +4,7 @@ import { SITE, MAX } from '../city/map.ts';
 import { live, type Lang } from '../content/live.ts';
 import { loop, ru, site } from '../state.ts';
 import { raze } from './buttons.ts';
+import { plate } from './signs.ts';
 import { sing } from './sound.ts';
 import { $, $$, all, here, land, make, memory } from './dom.ts';
 
@@ -73,6 +74,7 @@ export function enter(name: string): void {
     cells[1].textContent = hex(life.lodge.at);
     cells[2].textContent = String(n);
   });
+  plate.textContent = name;
   const sum = file.weight + n;
   $$('[data-n]').forEach((e) => (e.textContent = number(e.dataset.n ? MAX - sum : sum)));
   $$<HTMLInputElement>('[name=name]').forEach((e) => (e.value = name));

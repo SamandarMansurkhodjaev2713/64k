@@ -10,7 +10,8 @@ There are no libraries, fonts, pictures or styles from outside. Everything is bl
 
 ## What to try
 
-- Write a name on the first screen. Its bytes become a house, a wave of light runs from it over all the others, and the camera pulls back until the whole file is in view, and then the other 36 cities that a usual page would fill. The receipt gains a line.
+- Write a name on the first screen. Its bytes become a house with that name on it, a wave of light runs from it over all the others, and the camera pulls back until the whole file is in view, and then the other 36 cities that a usual page would fill. Then it comes home, and the house stands beside the words, also after a reload. The receipt gains a line.
+- Press “Touch the city” in the header, or under “The whole file” on a phone. Drag it, turn the wheel, pinch, or use the arrow keys, `+` and `-`. Escape gives the page back.
 - Click any house. It rises, and a line leads to its character in the source.
 - Move the pointer: windows light up under it, stay lit for a while along the way, and the sun follows. Without a pointer the light goes where the camera looks.
 - Open the menu. It is a hex dump of the page, and the headlines in it stand at their real addresses.
@@ -74,7 +75,7 @@ MacBook Pro with M1 Pro, Chromium in a visible window on a 120 Hz screen, local 
 
 |                                                         | Desktop           | Phone                              |
 | ------------------------------------------------------- | ----------------- | ---------------------------------- |
-| Size of the file                                        | 64,303 bytes      |                                    |
+| Size of the file                                        | 65,263 bytes      |                                    |
 | Sent with gzip                                          | 28 KB             |                                    |
 | Largest contentful paint                                | 104 ms            | 296 ms                             |
 | Scrolling the home page: median, 95 %, slowest          | 8.3, 9.2, 9.4 ms  | 8.3, 9.2, 17.4 ms                  |
@@ -84,13 +85,13 @@ MacBook Pro with M1 Pro, Chromium in a visible window on a 120 Hz screen, local 
 | Changing the language: until the first letters          | 80 ms             | 192 ms                             |
 | Layout shift                                            | 0                 | 0                                  |
 
-The speeds are those of an earlier release, 65,268 bytes; this one has not been measured yet.
+The speeds are those of an earlier release. This one has not been measured yet.
 
 The desktop paint time is from three loads without scrolling: 116, 104 and 104 ms. The headline is drawn as a path, so the browser counts the largest piece of text. When a script scrolls the page the browser goes on counting and reports the wall of source code six seconds later.
 
 ## Checked and not checked
 
-`npm run check` runs in Chromium, WebKit and an iPhone-sized WebKit: the way to a finished deploy by mouse and by keyboard, form errors, both languages, the 404 page, a subfolder, no WebGL, no sound card, sound at 44.1 and 48 kHz, a sound or a frame that fails, reduced motion, forbidden storage, no JavaScript, axe on ten pages, console errors, sideways scroll at eight sizes.
+`npm run check` runs in Chromium, WebKit and an iPhone-sized WebKit: the way to a finished deploy by mouse and by keyboard, a house with its name, the city in hand by drag and by keys, form errors, both languages, the 404 page, a subfolder, no WebGL, no sound card, sound at 44.1 and 48 kHz, a sound or a frame that fails, reduced motion, forbidden storage, no JavaScript, axe on ten pages, console errors, sideways scroll at eight sizes, words at every stop of the scroll, a page whose script is still on its way.
 
 The page on GitHub Pages is byte for byte the file that was built.
 

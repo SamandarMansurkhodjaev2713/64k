@@ -22,11 +22,13 @@ export const site = {
 };
 /** Most of the forks in the code are about the language. */
 export const ru = () => site.tongue === 'ru';
+/** What every address of the language that is on begins with. */
+export const base = () => (ru() ? '#/ru/' : '#/');
 /** Asks the loop for a frame. Filled in by main. */
 export const loop = {
   wake: () => {},
-  /** Short movements of the page. They share the city's one frame. */
-  acts: new Set<(now: number) => void>(),
+  /** Short movements of the page. They share the city's one frame, and return true to go on. */
+  acts: new Set<(now: number) => boolean>(),
 };
 /** An error in one place is reported there, and everything around it goes on. */
 export const safe =
@@ -45,7 +47,7 @@ export function play(ms: number, step: (t: number) => void): void {
     from ||= now;
     const t = Math.min(1, (now - from) / ms);
     step(t);
-    if (t === 1) loop.acts.delete(act);
+    return t < 1;
   };
   loop.acts.add(act);
   loop.wake();

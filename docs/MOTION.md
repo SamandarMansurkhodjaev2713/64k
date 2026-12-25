@@ -9,40 +9,45 @@ Two things move: a plane that cannot stop at once, and houses made of data.
 - Distance is mixed as a **ratio**, `a·(b/a)ᵗ`: going from 19 units to 1,500 feels even all the way.
 - Travelling adds height, `hop·sin²(πt)`. The hop is 7 units plus a twentieth of the ground distance, at most 14, on top of the height the cameras already have.
 - **Bank** comes from the turn itself: `atan(turn rate × speed / 90)`, at most 0.55 rad, smoothed over 260 ms. A straight flight has no roll. In the code scene the horizon is tilted by 0.16 rad on purpose.
-- Changing the page is one flight of 1,200 ms, cubic at both ends, 18 units of hop, the shorter way round.
+- Changing the page is one flight of 900 ms, cubic at both ends, 18 units of hop, the shorter way round. The new words are there in its first frame.
 - A link to a section farther off than a screen and a half is the same flight. The page itself is at the new place at once: the scroll never travels through the sections in between.
 - The **print** grows coarse with speed: up to eight times at the middle of a flight, and with a throw of the wheel faster than six screens a second. It is fine again 60 ms after the camera has slowed down.
 
 ## The houses
 
-| Event                           | Duration                        | Rule                                                                                                                                                                                                 |
-| ------------------------------- | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Construction on the first visit | 48 bytes per millisecond        | Never ahead of the bytes that have arrived. A wave 2,600 houses long. Any key, wheel or tap finishes it. Later visits build it in half a second                                                      |
-| A pressed button                | 160 ms down, 520 ms up          | The bytes of that very button fall together and rise from the first to the last. As long as the finger stays they stay down. A link waits 120 ms, so that the fall is seen; a key press goes at once |
-| A chosen byte                   | 260 ms                          | Rises to 255, neighbours within five plots sink to a fifth                                                                                                                                           |
-| The visitor's house             | 1,600 ms                        | Letter by letter, 1/48 of the rise apart                                                                                                                                                             |
-| A deployed repository           | 520 ms up                       | Its name builds a house on the empty land. Over the limit the house falls in 160 ms                                                                                                                  |
-| Light of a function             | Fades with a constant of 420 ms | A head of 26 bytes runs through the source of each function that has just run                                                                                                                        |
+| Event                           | Duration                        | Rule                                                                                                                                                                                                |
+| ------------------------------- | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Construction on the first visit | 30 bytes per millisecond        | The first quarter is there from the start, so the first picture is a city. A wave 2,600 houses long. Any key, wheel or tap finishes it. On later visits the city is simply there                    |
+| A pressed button                | 160 ms down, 520 ms up          | The bytes of that very button fall together and rise from the first to the last. As long as the finger stays they stay down. A link waits 80 ms, so that the fall is seen; a key press goes at once |
+| A chosen byte                   | 260 ms                          | Rises to 255, neighbours within five plots sink to a fifth                                                                                                                                          |
+| The visitor's house             | 1,600 ms                        | Letter by letter, 1/48 of the rise apart                                                                                                                                                            |
+| A deployed repository           | 520 ms up                       | Its name builds a house on the empty land. Over the limit the house falls in 160 ms                                                                                                                 |
+| Light of a function             | Fades with a constant of 420 ms | A head of 26 bytes runs through the source of each function that has just run                                                                                                                       |
 
 ## The menu
 
-The menu is a long sheet of hex. The sheet is folded along every line. Each line hangs on the one above it and falls open in 340 ms, 9 ms after its neighbour. Closing is the same film backwards, 1.7 times faster, from wherever the sheet is. The page behind changes first, so the sheet folds back from the new place. Escape, a click past the lines and a push with a finger close it too. Under a pointer or in focus a headline reads itself out of its own bytes in 420 ms.
+The menu is a long sheet of hex. The sheet is folded along every line. Each line hangs on the one above it and falls open in 340 ms, 9 ms after its neighbour. Closing is the same film backwards, 1.7 times faster, from wherever the sheet is. All lines fold together, so it takes a fifth of a second. The page behind changes first, so the sheet folds back from the new place. Escape, a click past the lines and a push with a finger close it too. Under a pointer or in focus a headline reads itself out of its own bytes in 420 ms.
 
 ## The name becomes a house
 
 | Time         | What happens                                                                                                                                                                                                                   |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 0 to 1.1 s   | The slab rolls up, the camera flies over the city to the empty land                                                                                                                                                            |
-| 0.9 to 2.5 s | The bytes go up one after another, the camera goes slowly round them                                                                                                                                                           |
-| from 2.3 s   | The camera leaves. Distance is mixed as a ratio, so it goes away evenly from 16 units to 430                                                                                                                                   |
-| 2.5 to 6.6 s | The wave. Its radius is `1600·t³`: it creeps along the first streets and crosses the last quarter in a blink. Houses under the front stand up to 2.2 times higher, windows behind it burn from a tenth of the way to all of it |
-| 6.6 s        | The night has covered everything, the slab opens with the address of the house. The picture stays until the page is scrolled                                                                                                   |
+| 0 to 1.0 s   | The slab rolls up, a line at the foot of the screen says what has been built and where, the camera flies over the city to the empty land                                                                                       |
+| 0.8 to 2.5 s | The bytes go up one after another, the camera goes slowly round them, the name hangs on the house                                                                                                                              |
+| from 2.5 s   | The camera leaves. Distance is mixed as a ratio, so it goes away evenly from 16 units to 430                                                                                                                                   |
+| 2.7 to 6.3 s | The wave. Its radius is `1600·t³`: it creeps along the first streets and crosses the last quarter in a blink. Houses under the front stand up to 2.2 times higher, windows behind it burn from a tenth of the way to all of it |
+| 6.3 to 8.6 s | The night has covered everything, and the city stands as one of the 37 of a usual page                                                                                                                                         |
+| 8.6 s        | The slab opens with the address and the next button, and in 1,600 ms the camera is back at the first screen, where the new house stands beside the words                                                                       |
 
 The wave is three numbers for the shader: where it began and how far it is. Nothing is built or loaded for it, so its first frame costs as much as any other. A key, the wheel or a tap ends it after the first second. With reduced motion the house simply stands there.
 
 ## Words stand still
 
-A slab opens where it stands when its section arrives, waits while the camera moves, and rolls up like a blind when the section is over: 200 ms, nine lines, in both directions. So it is never cut by the edge of the screen or by the header. A slab taller than the screen scrolls as on any page. With the keyboard focus inside, a slab stays open.
+A slab opens where it stands when its section arrives, waits while the camera moves, and rolls up like a blind when the section is over: 200 ms, nine lines, in both directions. So it is never cut by the edge of the screen or by the header. One slab opens in the frame in which the one before it rolls up: there is no stop without words. The camera leaves a view a quarter of a screen before that and has arrived a quarter of a screen after it. An address leads to the arrived camera. A slab taller than the screen scrolls as on any page. With the keyboard focus inside, a slab stays open.
+
+## The city in hand
+
+“Touch the city” flies to a view from above in 900 ms and puts one line at the foot of the screen. A finger or the mouse drags the ground, arrows move it by a street, the wheel, two fingers, plus and minus change the distance by a fifth. The line leaves with the first pressed house. Escape closes the panel first and then gives the page back.
 
 ## A hand turns the scene
 
@@ -56,15 +61,15 @@ A drag sideways turns the camera round its subject, 2.4 radians for the width of
 
 ## The way in
 
-The words and the field are there in the first paint and never move. Everything else happens around them, in 2,000 ms, and every step of it is the page being loaded.
+The words and the field are there from the beginning and never move. Everything else happens around them, in 2,000 ms, and every step of it is the page being loaded.
 
-| Time         | What happens                                                                                           |
-| ------------ | ------------------------------------------------------------------------------------------------------ |
-| First paint  | The slab, and under it the print of the empty water. It is a style, so it does not wait for the shader |
-| 0 to 0.4 s   | The print comes up from the foot of the screen, eight lines of it, with dots sixteen times too large   |
-| 0 to 0.6 s   | The dots grow finer with every frame                                                                   |
-| 0.4 to 1.5 s | The bytes fall in the order they stand in the file, touch down as cubes and spring up to their values  |
-| up to 2 s    | The camera comes in over the water, slower and slower, and the last frame is the first screen          |
+| Time         | What happens                                                                                                                                                                                                          |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| First paint  | The sun, the water and a row of towers made of the letters of the headline. They are a style and one path in the page itself, so they wait for nothing. The words come with the script, in the right language at once |
+| 0 to 0.4 s   | The drawn city takes the place of the printed one, with dots three times too large                                                                                                                                    |
+| 0 to 0.4 s   | The dots grow finer with every frame                                                                                                                                                                                  |
+| 0.4 to 1.5 s | The bytes fall in the order they stand in the file, touch down as cubes and spring up to their values                                                                                                                 |
+| up to 2 s    | The camera comes in over the water, slower and slower, and the last frame is the first screen                                                                                                                         |
 
 Any key, wheel or tap ends it all at once.
 

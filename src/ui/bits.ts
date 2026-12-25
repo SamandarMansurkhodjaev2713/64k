@@ -28,13 +28,9 @@ export function between(from: string, to: string, t: number): string {
   return s;
 }
 
-/** The slabs on screen and the header above them. */
-export function seen(): HTMLElement[] {
-  return all('header,main.on .c').filter((e) => {
-    const r = e.getBoundingClientRect();
-    return r.top < innerHeight && r.bottom > 0;
-  });
-}
+/** The slabs on screen and the header above them. What is over the screen has been rolled up. */
+const seen = () =>
+  all('header,main.on .c:not(.gone)').filter((e) => e.getBoundingClientRect().top < innerHeight);
 function words(e: Element): Text[] {
   const w = document.createTreeWalker(e, 4); // text only
   const out: Text[] = [];

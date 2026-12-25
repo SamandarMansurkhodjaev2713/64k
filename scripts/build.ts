@@ -150,7 +150,7 @@ export async function make(): Promise<string> {
     legalComments: 'inline',
     // Our own property names, none of which the browser or a string knows.
     mangleProps:
-      /^(phone|calm|built|held|rise|approx|rebuild|parts|hand|page|root|scene|pose|bank|hot|sel|dirty|yaw|pitch|dist|lens|night|cities|lines|calls|badName|badRepo|badRegion|badByte|units|steps|offline|busy|names|weight|lodge|wake|again|empty|range|text|bytes|acts|still|eye|fwd|sun|char|free|prev|next|over|bit|rows|right|roll|side|head|brush|haste|lamp|bare|slab|chosen|tongue|sheet|jump|wave|near|away|loud|lost)$/,
+      /^(phone|calm|built|held|rise|rebuild|parts|hand|page|root|scene|pose|bank|hot|sel|dirty|yaw|pitch|dist|lens|night|cities|lines|calls|badName|badRepo|badRegion|badByte|units|steps|offline|busy|names|weight|lodge|wake|again|empty|range|text|bytes|acts|still|eye|fwd|sun|char|free|prev|next|over|bit|rows|right|roll|side|head|brush|haste|lamp|bare|slab|chosen|tongue|sheet|jump|wave|near|away|loud|lost)$/,
     lineLimit: LINE,
     define: { FRAG: 'FRAG' },
   });
@@ -192,6 +192,7 @@ export async function make(): Promise<string> {
         unsafe_methods: true,
         unsafe_comps: true,
         sequences: false,
+        booleans_as_integers: true,
       },
       ...more,
     });
@@ -219,7 +220,18 @@ export async function make(): Promise<string> {
   // The plots around 0x194 stay low on purpose: that is where the 404 page stands.
   const lot = `<!--0x194 is kept empty`.padEnd(0x1d0 - size(head) - 3) + '-->\n';
   const icon = `<link rel=icon href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'><path d='M0 0h8v8H7V4H6v4H5V2H3v6H2V5H1v3H0z'/></svg>">\n`;
-  const lead = '<canvas id=city aria-hidden=true></canvas><svg id=lead aria-hidden=true></svg>\n';
+  // The towers of the first paint are the letters of the first line. The last three bits of a
+  // letter are the height of its tower, and a space is a street. They stand in the right half, as
+  // the real ones do, on the line where the water begins.
+  let height = 0;
+  const towers = [...`${en.top.h}|`].map((c) => {
+    const was = height;
+    height = /[| ]/.test(c) ? 0 : 2 + (c.charCodeAt(0) & 7);
+    return `v${was - height}h1`;
+  });
+  const lead =
+    `<svg id=far fill=none viewBox="-21 -29 42 50" preserveAspectRatio=none><path d="M0 0${towers.join('')}"/></svg>` +
+    '<canvas id=city aria-hidden=true></canvas><svg id=lead></svg>\n';
   const body = (t: Copy, lang: 'en' | 'ru') => page(t, lang) + '\n';
   const raw = `${head}${lot}${icon}<!--=styles--><style>${css.code
     .trim()

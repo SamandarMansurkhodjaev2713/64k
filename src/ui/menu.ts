@@ -1,7 +1,8 @@
 import { B, file, find, hex } from '../city/bytes.ts';
+import { clamp } from '../city/camera.ts';
 import { ran } from '../city/life.ts';
 import { live } from '../content/live.ts';
-import { loop, play, ru, site } from '../state.ts';
+import { base, loop, play, site } from '../state.ts';
 import { between } from './bits.ts';
 import {
   $,
@@ -25,7 +26,7 @@ import { sing } from './sound.ts';
 const box = put(make('dialog', 'n'));
 let lines: Animation[] = [];
 
-const expand = (yes: boolean) => (here('.menu').ariaExpanded = String((site.sheet = yes)));
+const expand = (yes: boolean) => (here('.menu').ariaExpanded = String((site.sheet = !!yes)));
 
 /** The dump folds back line by line from wherever it is, and the camera comes down again. */
 export async function close(to?: string | null): Promise<void> {
@@ -48,7 +49,8 @@ export async function close(to?: string | null): Promise<void> {
 }
 on(box, 'click', (e) => {
   const t = (e.target as Element).closest('a,button');
-  if (aside(e)) return;
+  // The second press of a double one belongs to the button that has opened the sheet.
+  if (aside(e) || e.detail > 1) return;
   mute(e);
   // A click past the lines closes the sheet too.
   void close(t?.getAttribute('href'));
@@ -65,11 +67,11 @@ on(box, 'touchend', (e) => {
 });
 
 /** One street, or two on a wide screen, as a line of a hex dump. */
-function row(o: number, base: string, n: number): string {
+function row(o: number, n: number): string {
   const cells = [...B.subarray(o, o + n)];
-  const code = cells.map((b) => b.toString(16).padStart(2, '0').toUpperCase()).join(' ');
+  const code = cells.map((b) => hex(b, 2).slice(2)).join(' ');
   const text = cells.map((b) => (b > 32 && b < 127 ? String.fromCharCode(b) : '·')).join('');
-  return `<a tabindex=-1 href="${base}${hex(o)}"><span>${hex(o)}</span><span>${code}</span><span>${text.replaceAll('&', '&amp;').replaceAll('<', '&lt;')}</span></a>`;
+  return `<a tabindex=-1 href="${base()}${hex(o)}"><span>${hex(o)}</span><span>${code}</span><span>${text.replaceAll('&', '&amp;').replaceAll('<', '&lt;')}</span></a>`;
 }
 
 /** The menu is the file itself: a dump that opens at the address of every chapter's headline. */
@@ -78,9 +80,9 @@ export function menu(): void {
   const t = live[site.tongue];
   /** A narrow page writes every headline in two lines. */
   const two = innerWidth < 1100;
-  const base = ru() ? '#/ru/' : '#/';
   const chapters = all('main:not([data-p="404"]) section')
-    .filter((s) => !/house|street|centre|plan|file|byte|legend/.test(s.id))
+    // Not: house, street, centre and legend, plan, file, byte.
+    .filter((s) => !/ho|st|en|la|fi|by/.test(s.id))
     .map((s) => {
       const h = $('h1,h2', s);
       const tag = file.text.indexOf('<h', file.text.indexOf(`id=${s.id} `));
@@ -93,9 +95,10 @@ export function menu(): void {
       };
     });
   const n = innerWidth > 1340 ? 32 : 16;
-  const rows = Math.max(
-    1,
-    Math.floor(((innerHeight - 180) / chapters.length - (two ? 85 : 54)) / 24),
+  const rows = clamp(
+    ((innerHeight - 180) / chapters.length - (two ? 85 : 54)) / 24,
+    +(innerHeight > 600),
+    5,
   );
   // All headlines share one scale, set by the longest of them.
   const widest = Math.max(...chapters.map((c) => trace(c.rows).width));
@@ -105,7 +108,7 @@ export function menu(): void {
     .map(
       (c) =>
         `<a class=big data-h="${c.rows}" href="#${c.id}"${c.id.endsWith('/' + site.scene) || (site.scene === 'top' && /^\/(ru\/)?$/.test(c.id)) ? ' aria-current=true autofocus' : ''}><span>${hex(c.at)}</span><span>${c.name ? `<b>${c.name}</b>` : ''}<span class=v>${c.h}</span>${pen(c.rows, 1.4)}</span></a>` +
-        Array.from({ length: Math.min(rows, 5) }, (_, i) => row(c.at + i * n, base, n)).join(''),
+        Array.from({ length: rows }, (_, i) => row(c.at + i * n, n)).join(''),
     )
     .join('')}<i></i></div>`;
   box.showModal();

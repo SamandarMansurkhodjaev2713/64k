@@ -8,7 +8,8 @@ const en = {
   source: 'Source of this page. Arrow keys walk from byte to byte.',
   b: ' B',
   units: ['MB', 'GB', 'TB'],
-  badName: 'Write at least one letter.',
+  how: 'Drag the city or use the arrow keys. Wheel or pinch to zoom. Press a house.',
+  badName: 'Write your name here. One letter is enough.',
   badRepo: 'Write it as owner/name, for example you/your-site.',
   badRegion: 'Pick at least one region.',
   badByte: 'Write a number up to 65535 or an address such as 0x3A2F.',
@@ -18,7 +19,7 @@ const en = {
   over: 'Weighing index.html: 65,537\u00a0B. Stopped at 0x10000, one byte over the limit.',
   offline: 'No answer from the repository. Try again.',
   busy: 'Deploying',
-  again: 'Back to the form',
+  again: 'Once more',
   done: 'Deployed. In the real thing its address would be here.',
 };
 type Live = typeof en;
@@ -31,7 +32,8 @@ const ru: Live = {
   source: 'Исходник страницы. Стрелки ведут от байта к байту.',
   b: ' Б',
   units: ['МБ', 'ГБ', 'ТБ'],
-  badName: 'Нужна хотя бы одна буква.',
+  how: 'Тяните город или жмите стрелки. Ближе: колесо, два пальца. Нажмите дом.',
+  badName: 'Впишите сюда имя. Хватит одной буквы.',
   badRepo: 'Напишите владелец/имя, например you/your-site.',
   badRegion: 'Выберите хотя бы один регион.',
   badByte: 'Напишите число до 65535 или адрес, например 0x3A2F.',
@@ -41,7 +43,7 @@ const ru: Live = {
   over: 'Взвешиваем index.html: 65\u00a0537\u00a0Б. Стоп на 0x10000, один байт лишний.',
   offline: 'Репозиторий не ответил. Попробуйте ещё раз.',
   busy: 'Деплоим',
-  again: 'Вернуться к форме',
+  again: 'Ещё раз',
   done: 'Готово. В настоящем сервисе здесь был бы адрес сайта.',
 };
 export const live = { en, ru };

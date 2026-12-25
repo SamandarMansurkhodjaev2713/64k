@@ -19,8 +19,8 @@ import {
 import { paper } from './city/paper.ts';
 import { block, closer, EVENT, gate, home, view, voyage } from './city/scenes.ts';
 import { pick } from './city/walk.ts';
-import type { Lang } from './content/live.ts';
-import { loop, ru, safe, site } from './state.ts';
+import { live, type Lang } from './content/live.ts';
+import { base, loop, ru, safe, site } from './state.ts';
 import { snap, turn } from './ui/bits.ts';
 import { dress, lift, redress } from './ui/buttons.ts';
 import {
@@ -40,8 +40,9 @@ import {
   stand,
 } from './ui/dom.ts';
 import { address, byte, deploy, enter, name, price } from './ui/forms.ts';
-import { menu } from './ui/menu.ts';
+import { close, menu } from './ui/menu.ts';
 import { letter } from './ui/pen.ts';
+import { say, sign } from './ui/signs.ts';
 import { drone, hush, sing, sound } from './ui/sound.ts';
 import { aim, open, shut, tether } from './ui/source.ts';
 
@@ -71,10 +72,13 @@ function start(): void {
   loop.wake();
 }
 /** CSS pixels per drawn pixel. Large pixels are the look, and also the reserve of speed. */
-const fine = Math.max(1, Math.round((devicePixelRatio || 1) * 1.5)) / (devicePixelRatio || 1);
+const fine = Math.max(1, Math.round(devicePixelRatio * 1.5)) / devicePixelRatio;
 let grain = fine;
 /** The last frames, the pace before the dots grew, and how many times they still may. */
-const slow = { ms: 0, n: 0, was: 0, tries: 3 };
+let spent = 0;
+let count = 0;
+let worst = 0;
+let tries = 3;
 
 function size(): void {
   // A tablet that stands upright is a sheet with a caption too.
@@ -87,44 +91,54 @@ function size(): void {
 /* ---------- where the scroll has brought us ---------- */
 
 const sceneOf = (s: HTMLElement) => s.id.split('/').pop() || 'top';
-/** A slab stands still from `a` to `b` while the city moves behind it. */
-let stops: { scene: string; a: number; b: number; pin: boolean; slab: HTMLElement }[] = [];
-let flight: { from: Pose; t: number; ms: number; jump?: boolean } | null = null;
+/**
+ * A slab stands still from `a` to `b` while the city moves behind it. For the first `d` and the
+ * last `d` of this way the camera is still arriving or already leaving.
+ */
+type Stop = { scene: string; a: number; b: number; d: number; pin: boolean; slab: HTMLElement };
+let stops: Stop[] = [];
+let flight: { from: Pose; t: number; ms: number } | null = null;
 /** The camera leaves for the new place from where it is, by the shorter way round. */
-function fly(ms: number, jump = false): void {
+function fly(ms: number): void {
   const from = { ...(cam.pose as Pose) };
   from.yaw = Math.atan2(Math.sin(from.yaw), Math.cos(from.yaw));
-  flight = { from, t: 0, ms, jump };
+  flight = { from, t: 0, ms };
 }
 let shown = '';
 /** The first two seconds of a visit. */
 let entry = false;
-function settleDown(): void {
-  entry = false;
-  mood('in', false);
-}
 
-/** Height of the page. Only the window, the language and an open form can change it. */
+/** Height of the page, or of the sections measured so far. Only the window, the language and an open form can change it. */
 let tall = 0;
 function measure(): void {
   const h = innerHeight;
-  tall = document.body.offsetHeight;
-  stops = all('main.on section').map((s) => {
-    const slab = s.firstElementChild as HTMLElement;
-    const css = getComputedStyle(s);
-    const [up, down] = [parseFloat(css.paddingTop), parseFloat(css.paddingBottom)];
-    const own = slab.offsetHeight;
-    // A slab that fits is held in place, the first one under the header and the rest at the
-    // foot of the screen. A long one, and a pair of them, scroll like any page.
-    const pin = !s.children[1] && own < h - up - 16;
-    const y = s.matches('.t') && !site.phone ? up : Math.max(up, h - down - own);
-    slab.style.position = pin ? 'sticky' : '';
-    slab.style.top = pin ? `${y}px` : '';
-    const top = s.offsetTop;
-    const a = pin ? Math.max(0, top + up - y) : top;
-    const b = top + s.offsetHeight - (pin ? down + own + y : h);
-    return { scene: sceneOf(s), a, b: Math.max(a, b), pin, slab };
-  });
+  tall = 0;
+  /** Where its slab leaves its place, or 0 if it has none. */
+  let last = 0;
+  stops = all('main.on section')
+    // First everything is read and then everything is written, so the page is laid out once.
+    .map((s) => {
+      const slab = s.firstElementChild as HTMLElement;
+      const css = getComputedStyle(s);
+      const sizes = [css.paddingTop, css.paddingBottom, css.height].map((v) => parseFloat(v));
+      return { s, slab, sizes: [...sizes, slab.offsetHeight] };
+    })
+    .map(({ s, slab, sizes: [up, down, high, own] }) => {
+      // A slab that fits is held in place, the first one under the header and the rest at the
+      // foot of the screen. A long one, and a pair of them, scroll like any page.
+      const pin = !s.children[1] && own < h - up - 16;
+      const y = s.matches('.t') && !site.phone ? up : Math.max(up, h - down - own);
+      slab.style.top = pin ? `${y}px` : '';
+      // A slab opens at the moment in which the one before it rolls up. So there are words at
+      // every stop, and the flight from one view to the next happens under them.
+      const near = pin ? Math.max(0, tall + up - y) : tall;
+      const a = (pin && last) || near;
+      s.style.marginTop = `${a - near}px`;
+      tall += high + a - near;
+      const b = tall - (pin ? down + own + y : h);
+      last = pin ? b : 0;
+      return { scene: sceneOf(s), a, b, d: pin ? Math.min(h / 4, (b - a) / 2) : 0, pin, slab };
+    });
   aim();
 }
 /** Remembers a place, and finds it again when the heights of the sections have changed. */
@@ -138,15 +152,16 @@ function mark(y: number): () => void {
     scrollTo(0, y > was.b ? s.b + y - was.b : s.a + k * (s.b - s.a));
   };
 }
-/** Where to scroll for a section: its slab has just opened. */
-const goal = (s: HTMLElement | null) =>
-  s ? (stops.find((q) => q.slab === s.firstElementChild)?.a ?? 0) : 0;
+/** Where to scroll for a section: its slab is open and the camera has arrived. */
+const goal = (s: HTMLElement | null) => {
+  const q = stops.find(({ slab }) => slab === s?.firstElementChild);
+  return q?.a ? q.a + q.d : 0;
+};
 
 /** Slabs roll up like blinds when their turn is over and open where they stand. */
 function blinds(): void {
   // The keyboard focus holds a slab open, but not in front of the visitor's own event.
-  // On a jump the words open where the camera lands, and not over its flight.
-  const away = tour >= 0 || (!!flight?.jump && flight.t < 0.6);
+  const away = tour >= 0;
   mood('ev', away);
   stops.forEach(({ a, b, pin, slab }) =>
     slab.classList.toggle(
@@ -160,8 +175,6 @@ const sunk = (r: DOMRect) => r.bottom < Math.min(innerHeight * 0.4, r.height / 2
 /** The visitor's event: how long ago the name was given, or -1, and the view it began from. */
 let tour = -1;
 let origin: Pose;
-/** Afterwards the whole file stays in view until the page is scrolled. */
-let stay = -1;
 /** How far a hand has turned the scene. */
 let spin = 0;
 let grip: number | null = null;
@@ -174,12 +187,20 @@ function event(): void {
   // The keyboard of a phone may have moved the page.
   scrollTo(0, 0);
   life.lodge.up = -0.7;
+  say(here('.hint').textContent);
 }
 function calmDown(): void {
+  // The light has brought the night with it, and the night stays until the camera is home again.
+  (cam.pose as Pose).night = +(tour > EVENT.end);
+  leave();
+  // Back to the first screen, where the new house stands beside the words.
+  fly(1600);
+  loop.wake();
+}
+function leave(): void {
   tour = -1;
   life.wave = [0, 0, 0];
-  stay = scrollY;
-  loop.wake();
+  say();
 }
 
 function target(): Pose {
@@ -188,15 +209,15 @@ function target(): Pose {
   while (i < stops.length - 1 && y > (stops[i].b + stops[i + 1].a) / 2) i++;
   const s = stops[i];
   if (s.scene !== shown) arrive(s.scene);
-  if (stay >= 0) return closer(voyage(origin, EVENT.last));
   const through = (k: number) => {
     const q = stops[k];
     return clamp((y - q.a + innerHeight / 2) / (q.b - q.a + innerHeight));
   };
   if (site.calm) return closer(view(s.scene, 0.5));
-  const j = y < s.a ? i - 1 : y > s.b ? i : -1;
+  const j = y < s.a + s.d ? i - 1 : y > s.b - s.d ? i : -1;
   if (j < 0 || j >= stops.length - 1) return closer(view(s.scene, through(i)));
-  const t = (y - stops[j].b) / (stops[j + 1].a - stops[j].b);
+  const from = stops[j].b - stops[j].d;
+  const t = (y - from) / (stops[j + 1].a + stops[j + 1].d - from);
   // Half of the way is linear, so the camera never stands still under a moving hand.
   const e = (t + t * t * (3 - 2 * t)) / 2;
   const [a, b] = [view(stops[j].scene, through(j)), view(stops[j + 1].scene, through(j + 1))];
@@ -253,23 +274,22 @@ function frame(now: number): void {
   const dt = Math.min(50, gap);
   last = now;
   clock += dt / 1000;
-  // A movement that fails is taken out, and the others go on.
-  [...loop.acts].forEach((act) =>
-    safe(act, (e) => {
-      loop.acts.delete(act);
-      reportError(e);
-    })(now),
-  );
+  // Each one is taken out first and says whether it goes on, so one that fails is not met again.
+  [...loop.acts].forEach((act) => {
+    loop.acts.delete(act);
+    if (act(now)) loop.acts.add(act);
+  });
   let busy = loop.acts.size > 0;
   if (site.still) {
     if (busy) loop.wake();
     return;
   }
 
-  if (life.built < DONE && file.weight) {
-    // Houses go up as fast as the bytes come in, but never faster than the eye can follow.
-    life.built = Math.min(file.text ? DONE : file.weight, life.built + dt * (entry ? 48 : 270));
-    if (site.calm || life.built > 118e3) life.built = DONE;
+  if (life.built < DONE && file.text) {
+    // Houses go up no faster than the eye can follow. The first quarter is already there, so the
+    // very first picture is a picture of a city. Whoever has been here before finds it finished.
+    life.built += dt * 30;
+    if (!entry || life.built > 118e3) life.built = DONE;
     busy = true;
   }
   let to = target();
@@ -287,20 +307,19 @@ function frame(now: number): void {
     busy = true;
     if (tour > EVENT.last) calmDown();
   }
-  // Fewer and larger dots on the way: the first ones arrive with the first bytes of the file.
-  let haste = clamp((Math.abs(scrollY - seen) / innerHeight / gap) * 1e3 - 6, 0, 7);
+  // Fewer and larger dots on the way, but never so large that the city could not be read.
+  let haste = clamp((Math.abs(scrollY - seen) / innerHeight / gap) * 1e3 - 6);
   seen = scrollY;
   if (tour >= 0) flight = null;
   else if (flight) {
     flight.t = Math.min(1, flight.t + dt / flight.ms);
     const t = flight.t;
-    haste = entry ? 15 * (1 - t * 3.5) : 9 * Math.sin(Math.PI * t) ** 2;
+    haste = entry ? 3 * (1 - t * 3.5) : 1.4 * Math.sin(Math.PI * t);
     if (entry) {
       // Already moving when the page opens, and slower and slower towards the first screen.
       to = blend(flight.from, to, t * (2 - t));
-      if (t === 1) settleDown();
+      if (t === 1) entry = false;
     } else to = blend(flight.from, to, t < 0.5 ? 4 * t * t * t : 1 - (2 - 2 * t) ** 3 / 2, 18);
-    if (t > 0.8) mood('in', false);
     if (t === 1) flight = null;
     busy = true;
   } else if (cam.pose && !site.calm) {
@@ -335,32 +354,34 @@ function frame(now: number): void {
   // Only frames that follow each other tell about the card. A pause between two of them does not.
   if (steady && busy && !flat) {
     // One long pause is not a slow card, so no frame counts for more than this.
-    slow.ms += Math.min(gap, 200);
-    slow.n++;
-    const k = slow.ms / slow.n / 17;
+    spent += Math.min(gap, 200);
+    count++;
+    const k = spent / count / 17;
     // The first look comes early: some machines have no graphics card at all.
-    if (slow.ms > (k > 2.4 ? 600 : 2000)) {
+    if (spent > (k > 2.4 ? 600 : 2000)) {
       const was = grain;
-      if (slow.was && k > slow.was * 0.9 && k < 2.4) {
+      if (worst && k > worst * 0.9 && k < 2.4) {
         // They have not helped: this browser saves its battery and draws every second frame.
         grain = fine;
-        slow.tries = 0;
-      } else if (k > (tour < 0 ? 1.4 : 2.4) && slow.tries && grain < fine * 2) {
+        tries = 0;
+      } else if (k > (tour < 0 ? 1.2 : 2.4) && tries && grain < fine * 2) {
         // By a whole pixel of the screen, or the dots would be of two sizes.
         // The visitor's event is not disturbed unless it would turn into a slide show.
-        slow.was ||= k;
-        grain = Math.min(fine * 2, grain + Math.floor(k) / (devicePixelRatio || 1));
+        worst ||= k;
+        grain = Math.min(fine * 2, grain + Math.floor(k) / devicePixelRatio);
       } else {
-        slow.was = 0;
-        if (k < 1.06 && grain > fine && slow.tries--) grain = fine;
+        worst = 0;
+        if (k < 1.06 && grain > fine && tries--) grain = fine;
       }
-      slow.ms = slow.n = 0;
+      spent = 0;
+      count = 0;
       if (grain !== was) size();
     }
   }
 
   if (draw?.draw(clock % 600, file.parts.length - 1, changed)) busy = true;
   tether();
+  sign(!site.sheet && (tour >= 0 || !!site.hand || /top|file|many/.test(site.scene)));
   blinds();
   where();
 
@@ -403,10 +424,10 @@ function where(): void {
     life.lodge.bytes.length ? Math.max(1.7 * Math.sqrt(p.dist), p.dist / 9) : 0.001,
   ];
   const e = here('.at');
-  const text = (file.approx ? '≈ ' : '') + hex(Math.max(0, site.chosen < 0 ? under : site.chosen));
+  const text = hex(Math.max(0, site.chosen < 0 ? under : site.chosen));
   if (e.textContent !== text) e.textContent = text;
 }
-const link = (o: number) => `#/${ru() ? 'ru/' : ''}${hex(o)}`;
+const link = (o: number) => base() + hex(o);
 
 /* ---------- addresses ---------- */
 
@@ -459,7 +480,7 @@ function route(first = false): void {
     (page ? ($('.v', head) ?? head).textContent + '. ' : '') +
     (page ? '64K' : (site.root.dataset.title ?? title));
   release();
-  if (moved) stay = tour = -1;
+  if (moved && tour >= 0) leave();
   measure();
   flown = false;
   shut();
@@ -468,11 +489,14 @@ function route(first = false): void {
   // Near enough the page glides there. Farther off it is there at once, and only the camera flies.
   // Going back leads to the very line that was left.
   const top = (spot = history.state ?? goal(section));
-  const near = !moved && !spoke && !site.calm && Math.abs(top - scrollY) < innerHeight * 1.5;
-  if (cam.pose && !site.calm && !same && (at >= 0 || !near)) fly(1200, at < 0);
+  // A press that leads to where the page already is lifts the camera and sets it down again.
+  const way = Math.abs(top - scrollY);
+  const near = !moved && !spoke && !site.calm && way > 1 && way < innerHeight * 1.5;
+  if (cam.pose && !site.calm && !same && (at >= 0 || !near)) fly(900);
   shown = '';
   if (was) {
     back();
+    blinds();
     all<HTMLInputElement>('input').forEach((e, i) => {
       e.value = typed[i].value;
       e.checked = typed[i].checked;
@@ -494,6 +518,9 @@ function route(first = false): void {
   } else if (!first && !same) {
     stand(section?.querySelector<HTMLElement>('h1,h2') ?? head);
   }
+  // The words of the new place are there in the first frame, and no others are.
+  blinds();
+  document.getAnimations().forEach((a) => a.finish());
   keep();
   loop.wake();
 }
@@ -556,12 +583,30 @@ function tap(e: MouseEvent): void {
   else {
     park();
     open(byteAt[at]);
+    // Whoever has pressed a house needs no advice any more.
+    say();
   }
 }
 on(window, 'click', tap);
 
 /** The city in hand: one finger drags the ground, two fingers bring it closer. */
 const drag = new Map<number, { x: number; y: number }>();
+/** Moves the ground by so many pixels of the screen. */
+function pull(x: number, y: number): void {
+  const h = site.hand;
+  if (!h) return;
+  const k = (h.dist * 1.43) / innerHeight;
+  const [dx, dy, sin, cos] = [x * k, y * k * 1.6, Math.sin(h.yaw), Math.cos(h.yaw)];
+  h.x = clamp(h.x - dx * cos + dy * sin, 0, 272);
+  h.z = clamp(h.z + dx * sin + dy * cos, 0, 272);
+  loop.wake();
+}
+/** Brings it so many times farther. */
+function reach(k: number): void {
+  if (!site.hand) return;
+  site.hand.dist = clamp(site.hand.dist * k, 14, 320);
+  loop.wake();
+}
 on(canvas, PRESS, (e) => {
   if (!site.hand) return;
   canvas.setPointerCapture(e.pointerId);
@@ -570,25 +615,18 @@ on(canvas, PRESS, (e) => {
 });
 on(canvas, 'pointermove', (e) => {
   const was = drag.get(e.pointerId);
-  const h = site.hand;
-  if (!was || !h) return;
+  if (!was || !site.hand) return;
   const others = [...drag].filter(([id]) => id !== e.pointerId);
   if (others.length) {
     const o = others[0][1];
-    h.dist *=
-      Math.hypot(was.x - o.x, was.y - o.y) / (Math.hypot(e.clientX - o.x, e.clientY - o.y) || 1);
+    reach(
+      Math.hypot(was.x - o.x, was.y - o.y) / (Math.hypot(e.clientX - o.x, e.clientY - o.y) || 1),
+    );
   } else {
-    const k = (h.dist * 1.43) / innerHeight;
-    const [dx, dy] = [(e.clientX - was.x) * k, (e.clientY - was.y) * k * 1.6];
-    h.x += -dx * Math.cos(h.yaw) + dy * Math.sin(h.yaw);
-    h.z += dx * Math.sin(h.yaw) + dy * Math.cos(h.yaw);
+    pull(e.clientX - was.x, e.clientY - was.y);
   }
   moved += Math.abs(e.clientX - was.x) + Math.abs(e.clientY - was.y);
-  h.x = clamp(h.x, 0, 272);
-  h.z = clamp(h.z, 0, 272);
-  h.dist = clamp(h.dist, 14, 320);
   drag.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  loop.wake();
 });
 on(
   canvas,
@@ -596,8 +634,7 @@ on(
   (e) => {
     if (!site.hand) return;
     mute(e);
-    site.hand.dist = clamp(site.hand.dist * 1.0015 ** e.deltaY, 14, 320);
-    loop.wake();
+    reach(1.0015 ** e.deltaY);
   },
   { passive: false },
 );
@@ -629,18 +666,20 @@ function hold(): void {
   site.hand = {
     x: clamp(p.x, 8, 264),
     z: clamp(p.z, 8, 264),
-    dist: 60,
+    dist: 40,
     yaw: p.yaw,
   };
   shut();
   mood('free', true);
   touchLabel(true);
+  say(live[site.tongue].how);
 }
 function release(): void {
   if (!site.hand) return;
   site.hand = null;
   mood('free', false);
   touchLabel(false);
+  say();
   shut();
   loop.wake();
 }
@@ -649,17 +688,25 @@ function touchLabel(on: boolean): void {
   const text = b.textContent;
   b.textContent = b.dataset.off ?? '';
   b.dataset.off = text;
-  b.ariaPressed = String(on);
+  b.ariaPressed = String(!!on);
 }
 
 /* ---------- controls ---------- */
 
-on(document, 'click', (e) => ((e.target as Element).closest('.snd') ? sound() : hush()));
+on(document, 'click', (e) =>
+  (e.target as Element).closest('.snd') && e.detail < 2 ? sound() : hush(),
+);
 
 on(document, 'click', (e) => {
   const t = e.target as Element;
+  // A double press is one press: the second half of it must not undo the first or open what has
+  // come under the hand meanwhile.
+  if (e.detail > 1) {
+    if (t.closest('a')) mute(e);
+    return;
+  }
   if (t.closest('.menu')) menu();
-  if (t.closest('.touch')) {
+  if (t.closest('.touch,.hold')) {
     if (site.hand) release();
     else hold();
     loop.wake();
@@ -683,7 +730,7 @@ on(document, 'click', (e) => {
   if (a && !e.defaultPrevented && !aside(e)) {
     mute(e);
     // A hand sees the button's houses fall before the page changes. A key press goes at once.
-    setTimeout(go, e.detail && a.matches('.go *') ? 120 : 0, a.getAttribute('href'));
+    setTimeout(go, e.detail && a.matches('.go *') ? 80 : 0, a.getAttribute('href'));
   }
   const kb = t.closest<HTMLElement>('[data-w]')?.dataset.w;
   if (kb) {
@@ -716,8 +763,16 @@ on(document, 'submit', (e) => {
   }
 });
 on(window, 'keydown', (e) => {
-  if (e.key === 'Escape') {
-    if (site.hand) release();
+  // The arrows pull the city as a finger does, unless they walk from byte to byte.
+  const way = e.keyCode - 37;
+  if (site.hand && site.chosen < 0 && !(way & -4)) {
+    mute(e);
+    pull(way & 1 ? 0 : 60 - 60 * way, way & 1 ? 120 - 60 * way : 0);
+  }
+  reach({ '-': 1.2, '=': 0.8, '+': 0.8 }[e.key] ?? 1);
+  // First the panel, and only then the city itself.
+  if (e.key === 'Escape' && !site.sheet) {
+    if (site.chosen < 0) release();
     shut(true);
   }
 });
@@ -727,7 +782,7 @@ function hasten(): void {
   if (file.text) life.built = DONE;
   if (!entry) return;
   flight = cam.pose = null;
-  settleDown();
+  entry = false;
 }
 on(window, ['wheel', 'keydown'], hasten, { passive: true });
 
@@ -737,16 +792,16 @@ on(
   () => {
     keep();
     if (Math.abs(scrollY - parked) > innerHeight / 4) flown = false;
-    if (stay >= 0 && Math.abs(scrollY - stay) > 40) {
-      stay = -1;
-      fly(1600);
-    }
     loop.wake();
   },
   { passive: true },
 );
 // Not `hashchange`: that one comes later, and by then the timer has written over the old place.
-on(window, 'popstate', () => route());
+on(window, 'popstate', (e) => {
+  // The button of the browser closes the menu too.
+  if (e.isTrusted) void close();
+  route();
+});
 // Safari goes to the element named in the address once more when it has read the whole page.
 on(window, 'load', () => setTimeout(() => scrollTo(0, spot)));
 // The place on the page belongs to its address.
@@ -754,7 +809,7 @@ history.scrollRestoration = 'manual';
 on(window, 'visibilitychange', () => hush(false));
 // A folded form or a printed log moves everything below it.
 const watch = new ResizeObserver(measure);
-$$('body,.c').forEach((e) => watch.observe(e));
+$$('section .c').forEach((e) => watch.observe(e));
 on(window, 'resize', () => {
   const [was, high, back] = [site.phone, tall, mark(seen)];
   size();
@@ -773,16 +828,13 @@ size();
 letter(document);
 route(true);
 hush(false);
-// The whole way in is for the first visit. After it the city only shakes itself up, in half a second.
+// The whole way in is for the first visit. After it the city simply stands there.
 if (!before && !site.calm && /^(#\/(ru\/)?)?$/.test(location.hash)) {
   entry = true;
-  mood('in', true);
   flight = { from: gate(), t: 0, ms: 2000 };
 }
-void read(() => {
+void read().then(() => {
   life.dirty = true;
-  loop.wake();
-}).then(() => {
   const who = memory.get('64k-name');
   if (who) {
     settle(who);
@@ -797,7 +849,7 @@ void read(() => {
     park();
   }
   // The host has served this same file for a path that does not exist.
-  if (file.lost && plain) go(ru() ? '#/ru/404' : '#/404');
+  if (file.lost && plain) go(base() + '404');
   loop.wake();
 });
 requestAnimationFrame(() => setTimeout(start));

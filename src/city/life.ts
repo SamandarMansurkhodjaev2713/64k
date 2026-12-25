@@ -24,8 +24,8 @@ const light = new Float32Array(MAX);
 type Fn = (...args: never[]) => unknown;
 
 export const life = {
-  /** How far construction has gone, in bytes. The shader drops them from here. */
-  built: 0,
+  /** How far construction has gone, in bytes. It begins with a part of the city, not with none. */
+  built: 75e3,
   /** Bytes under the pointer or under a focused button. */
   hot: [-1, -1] as [number, number],
   /** The chosen character and how far its building has risen. */

@@ -39,7 +39,7 @@ export const hush = safe((clicked = true) => {
       dumb = true;
       loud = false;
     }
-  $$('.snd').forEach((b) => (b.ariaPressed = String(loud)));
+  $$('.snd').forEach((b) => (b.ariaPressed = String(!!loud)));
   if (!ac) return;
   ac.resume().catch(quiet);
   slide(out.gain, loud && !document.hidden ? 2 : 0);

@@ -33,7 +33,7 @@ export const en = {
   },
   house: {
     h: 'Eight windows,|one letter',
-    p: 'A window is a bit: lit is one, dark is zero. This house is the first letter of the headline.',
+    p: 'A window is a bit: lit is one, dark is zero. This house is the first letter of the headline. Press any other house.',
   },
   code: {
     h: 'Lights on|means running',
@@ -71,6 +71,7 @@ export const en = {
   },
   lot: {
     h: 'The whole file',
+    p: '{size} houses. {script} of them are the script, {styles} the styles, {english} the English, and this picture is drawn by {shader}.',
   },
 
   pricing: {
@@ -95,7 +96,7 @@ export const en = {
     limit:
       'The most one page may weigh, in bytes. One more and the build stops and names its address.',
     h2: 'Go to a byte',
-    p2: 'Every byte here has an address you can send to someone. The first is 0x0000.',
+    p2: 'Every byte here has an address you can send to someone.',
     label: 'Address',
     go: 'Go',
     h3: 'Read the city',
@@ -120,7 +121,7 @@ export const en = {
   },
   lost: {
     h: 'Nothing built|at 0x194',
-    p: '404 in hexadecimal is 0x194. That plot of this file is kept empty for you, and so is the address you asked for.',
+    p: '404 in hexadecimal is 0x194. That plot is kept empty, and so is the address you asked for.',
     a: 'To the first byte',
     b: 'Prices',
   },

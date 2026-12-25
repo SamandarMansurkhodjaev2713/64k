@@ -12,8 +12,6 @@ export const file = {
   text: '',
   parts: [] as Part[],
   lines: [0],
-  /** True when the page could not fetch itself, so its numbers are only close. */
-  approx: false,
   /** True when the address was wrong. */
   lost: false,
 };
@@ -24,37 +22,28 @@ const dec = new TextDecoder();
  * The response body is already unpacked, so gzip on the host does not change a single number.
  * The status is ignored on purpose: a static host serves this same file as its 404 page.
  */
-export async function read(arrived: () => void): Promise<void> {
+export async function read(): Promise<void> {
+  let own;
   try {
     const r = await fetch(location.href.split('#')[0], { cache: 'force-cache' });
     file.lost = !r.ok;
-    const stream = r.body?.getReader();
-    if (!stream) throw 0;
-    for (;;) {
-      const { done, value } = await stream.read();
-      if (done) break;
-      if (file.weight + value.length > MAX) throw 0;
-      B.set(value, file.weight);
-      file.weight += value.length;
-      arrived();
-    }
+    own = new Uint8Array(await r.arrayBuffer());
+    B.set(own);
   } catch {
     // The browser quotes every attribute, and the file does not: without this no element is found.
     // The tag's name is cut short, or the page's own script would never end: see HTML, "double escaped".
-    const own = encode(
+    own = encode(
       '<!doctype html>' +
         document.documentElement.outerHTML.replace(/^[^]*<scrip/, (m) =>
           m.replace(/="([^\s"]+)"/g, '=$1'),
         ),
     );
-    file.weight = Math.min(own.length, MAX);
-    file.approx = true;
     B.set(own.subarray(0, MAX));
   }
+  file.weight = Math.min(own.length, MAX);
   file.text = dec.decode(B.subarray(0, file.weight));
   for (let i = 0; i < file.weight; i++) if (B[i] === 10) file.lines.push(i + 1);
   file.parts = split(file.text, file.weight, MAX);
-  arrived();
 }
 
 export const part = (name: string): Part =>

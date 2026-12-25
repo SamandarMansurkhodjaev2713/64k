@@ -86,7 +86,7 @@ export function raze(b: Element, r = own(b) as [number, number]): void {
     t = Math.min(down === b ? 0.24 : 1, t + (now - (last || now)) / 680);
     last = now;
     path.setAttribute('d', skyline(...look, t));
-    if (t === 1) loop.acts.delete(act);
+    return t < 1;
   };
   loop.acts.add(act);
   loop.wake();

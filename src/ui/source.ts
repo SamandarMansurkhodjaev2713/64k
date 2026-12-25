@@ -83,12 +83,11 @@ on(box, 'click', (e) => {
   else if (i >= 0) step(i ? 1 : -1);
 });
 on(box, 'keydown', (e) => {
-  const d = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -16, ArrowDown: 16 }[e.key];
+  const d = [-1, -16, 1, 16][e.keyCode - 37];
   if (d) {
     mute(e);
     step(d);
   }
-  if (e.key === 'Escape') shut(true);
 });
 /** Walks by whole characters sideways and by streets of sixteen up and down. */
 function step(d: number): void {

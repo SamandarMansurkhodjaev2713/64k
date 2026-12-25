@@ -76,17 +76,18 @@ test('gzip on the host does not change the numbers', async ({ page }) => {
   await expect(page.locator('.src p')).toContainText(` ${file[o]} `);
 });
 
-test('mouse: from the city to a finished deploy', async ({ page, isMobile }) => {
-  // On a phone the first screen has only the field for a name.
-  await page.goto(isMobile ? './#/many' : './#/');
+test('mouse: from the city to a finished deploy, and home', async ({ page }) => {
+  // The first screen has only the field for a name.
+  await page.goto('./#/many');
   await ready(page);
-  await page.locator(`.on [data-b=${isMobile ? 'ena6' : 'ena1'}]`).click();
+  await page.locator('.on [data-b=ena6]').click();
   await expect(page).toHaveURL(/#\/deploy$/);
   const go = page.locator('[data-b=end1]');
   await go.click();
   await expect(page.locator('#enrepo-e')).toContainText('owner/name');
-  await expect(page.locator('#enrepo')).toHaveAttribute('aria-invalid', 'true');
-  await page.locator('#enrepo').fill('ann/site');
+  await expect(page.locator('#enrepo-e')).toBeInViewport({ ratio: 0.98 });
+  await expect(page.locator('.on [name=repo]')).toHaveAttribute('aria-invalid', 'true');
+  await page.locator('.on [name=repo]').fill('ann/site');
   await go.click();
   await expect(go).toBeDisabled();
   await expect(page.locator('.on .log .yes')).toContainText('Deployed', { timeout: 15_000 });
@@ -95,6 +96,9 @@ test('mouse: from the city to a finished deploy', async ({ page, isMobile }) => 
   await expect(page.locator('.on .log .yes')).toBeInViewport({ ratio: 0.98 });
   const top = await page.locator('main.on h1 svg').evaluate((e) => e.getBoundingClientRect().top);
   expect(top).toBeGreaterThan(47);
+  await page.locator('[data-b=end2]').click();
+  await expect(page).toHaveURL(/#\/$/);
+  await expect(page.locator('main.on h1')).toBeInViewport();
 });
 
 test('a heavy page is stopped, and an outage is explained', async ({ page }) => {
@@ -105,12 +109,12 @@ test('a heavy page is stopped, and an outage is explained', async ({ page }) => 
     ['offline/site', 'Try again'],
   ]) {
     const go = page.locator('[data-b=end1]');
-    await page.locator('#enrepo').fill(repo);
+    await page.locator('.on [name=repo]').fill(repo);
     await go.click();
     await expect(page.locator('.on .log .no')).toContainText(answer, { timeout: 15_000 });
-    await expect(go).toContainText('Back to the form');
+    await expect(go).toContainText('Once more');
     await go.click();
-    await expect(page.locator('#enrepo')).toBeFocused();
+    await expect(page.locator('.on [name=repo]')).toBeFocused();
   }
 });
 
@@ -126,10 +130,10 @@ test('keyboard: menu, address, source, back', async ({ page, isMobile }) => {
   await expect(menu).toBeHidden();
   await expect(page.locator('.on .menu')).toBeFocused();
   await page.goto('./#/docs');
-  await page.locator('#enbyte').fill('nonsense');
+  await page.locator('.w[lang=en] [name=byte]').fill('nonsense');
   await page.keyboard.press('Enter');
   await expect(page.locator('#enbyte-e')).toContainText('0x3A2F');
-  await page.locator('#enbyte').fill('0x0002');
+  await page.locator('.w[lang=en] [name=byte]').fill('0x0002');
   await page.keyboard.press('Enter');
   await expect(page.locator('.src')).toContainText('0x0002');
   await expect(page.locator('.src pre')).toBeFocused();
@@ -332,6 +336,50 @@ test('the dots grow only for a slow card, twice at most, and go back', async ({ 
   await expect.poll(() => print(page), { timeout: 50_000 }).toBeCloseTo(1, 1);
 });
 
+test('a double press is one press', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'a finger has no double click');
+  await page.goto('./#/');
+  await ready(page);
+  await page.locator('.on .snd').dblclick();
+  await expect(page.locator('.on .snd')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('.on .menu').dblclick();
+  await page.waitForTimeout(700);
+  await expect(page.locator('dialog')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('dialog')).toBeHidden();
+  await page.locator('.on .touch').dblclick();
+  await page.waitForTimeout(300);
+  await expect(page.locator('html')).toHaveClass(/free/);
+  await page.keyboard.press('Escape');
+  await page.locator('.on nav a').last().dblclick();
+  await page.waitForTimeout(700);
+  await expect(page).toHaveURL(/#\/deploy$/);
+});
+
+test('the menu closes at once: by Escape, by a press beside it, by going back', async ({
+  page,
+}) => {
+  await page.goto('./#/docs');
+  await page.goto('./#/pricing');
+  await ready(page);
+  const sheet = page.locator('dialog');
+  const open = async () => {
+    await page.locator('.on .menu').click();
+    await expect(sheet).toBeVisible();
+    await page.waitForTimeout(1200);
+  };
+  await open();
+  await page.keyboard.press('Escape');
+  await expect(sheet).toBeHidden({ timeout: 700 });
+  await open();
+  await page.mouse.click(5, 5);
+  await expect(sheet).toBeHidden({ timeout: 700 });
+  await open();
+  await page.goBack();
+  await expect(sheet).toBeHidden({ timeout: 700 });
+  await expect(page).toHaveURL(/#\/docs$/);
+});
+
 test('a far section is there at once, with nothing in between', async ({ page }) => {
   await page.goto('./#/');
   await ready(page);
@@ -353,6 +401,23 @@ test('a far section is there at once, with nothing in between', async ({ page })
   // The old place and the new one, and nothing between them.
   expect(await jump('#/many')).toBeLessThanOrEqual(2);
   await expect(page.locator('[id="/many"] .c')).toBeInViewport();
+});
+
+test('a new page or language has its words in the first frame, and no others', async ({ page }) => {
+  await page.goto('./#/ru/centre');
+  await ready(page);
+  await page.waitForTimeout(500);
+  for (const to of ['#/centre', '#/ru/centre', '#/ru/deploy', '#/ru/many', '#/ru/']) {
+    const words = await page.evaluate(async (to) => {
+      history.pushState(null, '', to);
+      dispatchEvent(new Event('popstate'));
+      await new Promise(requestAnimationFrame);
+      return [...document.querySelectorAll('.w.on main.on .c')]
+        .filter((c) => !getComputedStyle(c).clipPath.includes('100%'))
+        .map((c) => c.parentElement?.id);
+    }, to);
+    expect(words, to).toEqual([to.slice(1)]);
+  }
 });
 
 test('the menu opens at real addresses', async ({ page }) => {
@@ -410,18 +475,40 @@ test('a name becomes a house, lights the city, and goes on the receipt', async (
   const field = page.locator('.on [name=name]');
   const build = page.locator('.on [data-b=ena5]');
   await build.click();
-  await expect(page.locator('#enname-e')).not.toBeEmpty();
+  await expect(page.locator('#enname-e')).toContainText('Write your name here');
+  await expect(field).toBeFocused();
   await field.fill('Анна');
+  await expect(page.locator('.on [data-b=ena1]')).toBeHidden();
   await build.click();
+  // What has happened is said at once, and the house wears its name.
+  await expect(page.locator('.how')).toContainText('8 bytes', { timeout: 500 });
+  await expect(page.locator('.how')).toBeInViewport({ ratio: 0.98 });
+  await expect(page.locator('.mine')).toHaveText('Анна');
   // The words step aside while the house goes up, and come back with its address.
   const slab = page.locator('main.on .c').first();
   await expect(slab).toHaveClass(/gone/);
   await expect(slab).not.toHaveClass(/gone/, { timeout: 20_000 });
   await expect(page.locator('.on [role=status]')).toContainText('8 bytes');
+  // The camera is home again: the house stands in sight, and the next step is offered.
+  await expect(page.locator('.how')).toBeHidden();
+  await expect(page.locator('.on [data-b=ena1]')).toBeVisible();
+  await expect(page.locator('.mine')).toBeInViewport({ timeout: 10_000 });
   await page.reload();
   await ready(page);
   await expect(page.locator('.on .own')).toContainText('Анна');
   await expect(page.locator('.on tfoot tr').first()).toContainText(comma(file.length + 8));
+});
+
+test('a quarter on the receipt can be pressed: its line stays marked', async ({ page }) => {
+  await page.goto('./#/receipt');
+  await ready(page);
+  const rows = page.locator('.w.on tbody tr:has(a)');
+  const paint = (i: number) => rows.nth(i).evaluate((e) => getComputedStyle(e).backgroundColor);
+  await rows.nth(1).locator('a').click();
+  await expect.poll(() => paint(1)).toBe('rgb(255, 255, 255)');
+  expect(await paint(3)).not.toBe('rgb(255, 255, 255)');
+  const { height } = await rows.nth(3).evaluate((e) => e.getBoundingClientRect());
+  expect(height).toBeGreaterThanOrEqual(32);
 });
 
 test('the event can be cut short, and scrolling brings the page back', async ({ page }) => {
@@ -514,7 +601,7 @@ test('a section has its own address on any page', async ({ page }) => {
   await page.goto('./#/ru/byte');
   await ready(page);
   await expect(page.locator('main.on')).toHaveAttribute('data-p', 'docs');
-  await expect(page.locator('#rubyte')).toBeInViewport();
+  await expect(page.locator('.w[lang=ru] [name=byte]')).toBeInViewport();
 });
 
 test('works from a subfolder, as on a project page', async ({ page }) => {
@@ -524,19 +611,33 @@ test('works from a subfolder, as on a project page', async ({ page }) => {
   await expect(page).toHaveURL(/\/64k\/#\/deploy$/);
 });
 
-test('the city can be taken in hand and a click opens a byte', async ({ page, isMobile }) => {
-  test.skip(isMobile, 'a phone turns the scene with a finger instead');
-  await page.goto('./#/centre');
+test('the city can be taken in hand, and it says how', async ({ page, isMobile }) => {
+  await page.goto('./#/file');
   await ready(page);
-  await page.locator('.on .touch').click();
+  // The header of a phone has no room for this button, so the slab of the whole file has one.
+  await page.locator(isMobile ? '.on .hold' : '.on .touch').click();
   await expect(page.locator('html')).toHaveClass(/free/);
+  await expect(page.locator('.how')).toContainText('Drag the city');
+  await expect(page.locator('.how')).toBeInViewport({ ratio: 0.98 });
   await page.waitForTimeout(700);
+  const under = page.locator('.on .at');
+  const was = await under.textContent();
+  for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowRight');
+  await expect(under).not.toHaveText(was ?? '');
   const { width, height } = page.viewportSize() ?? { width: 0, height: 0 };
-  await page.mouse.click(width / 2, height * 0.6);
+  await page.mouse.click(width / 2, height * 0.45);
   await expect(page.locator('.src')).toBeVisible();
-  await page.locator('.src button').nth(2).click();
+  await expect(page.locator('.how')).toBeHidden();
+  // The first Escape closes the panel, the second one gives the page back.
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.src')).toBeHidden();
+  await expect(page.locator('html')).toHaveClass(/free/);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('html')).not.toHaveClass(/free/);
+  await page.locator(isMobile ? '.on .hold' : '.on .touch').click();
   await page.locator('.on .touch').click();
   await expect(page.locator('html')).not.toHaveClass(/free/);
+  await expect(page.locator('.how')).toBeHidden();
 });
 
 test('two frames of the same moment do not blind the city', async ({ page }) => {
@@ -614,16 +715,20 @@ test('a slab is either whole or rolled up, wherever the page stops', async ({ pa
   await ready(page);
   // The first visit has a way in, and this is not about it.
   await page.waitForTimeout(1600);
+  // And there is something to read at every stop, or the visitor thinks that the page is over.
   const cut = await page.evaluate(async () => {
     const bad: string[] = [];
     const end = document.documentElement.scrollHeight - innerHeight;
     for (let y = 0; y < end; y += innerHeight * 0.37) {
       scrollTo(0, y);
       await new Promise((ok) => setTimeout(ok, 260));
-      for (const c of document.querySelectorAll<HTMLElement>('main.on .c:not(.gone)')) {
+      const open = document.querySelectorAll<HTMLElement>('.w.on main.on .c:not(.gone)');
+      if (!open.length) bad.push(`no words at ${Math.round(y)}`);
+      for (const c of open) {
         const { top, bottom } = c.getBoundingClientRect();
-        // Only a slab taller than the screen may pass under the header, while it is being read.
-        if (c.style.position && (top < 46 || bottom > innerHeight + 1))
+        // Only a slab taller than the screen may move with the page, while it is being read.
+        const off = Math.abs(top - parseFloat(c.style.top)) > 3;
+        if (c.style.top && (off || top < 46 || bottom > innerHeight + 3))
           bad.push(`${c.parentElement?.id} at ${Math.round(y)}: ${top} to ${bottom}`);
       }
     }
@@ -690,32 +795,46 @@ test('reduced motion: the picture stands still', async ({ page }) => {
   expect((await page.screenshot()).equals(a)).toBe(true);
 });
 
-test('the first visit has a way in, and any key finishes it', async ({ page }) => {
-  await page.goto('./#/');
-  await expect(page.locator('html')).toHaveClass(/in/);
+test('the first visit has a way in, and it holds nobody', async ({ page }) => {
+  await page.goto('./#/', { waitUntil: 'commit' });
   await expect(page.locator('.on main.on h1')).toBeInViewport();
-  await page.keyboard.press('Shift');
-  await expect(page.locator('html')).not.toHaveClass(/\bin\b/);
-  await page.reload();
-  await expect(page.locator('html')).not.toHaveClass(/\bin\b/);
+  await page.evaluate(() => scrollBy(0, 400));
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => scrollY)).toBe(400);
+});
+
+test('the first paint has a city, and no words in the wrong language', async ({ page }) => {
+  // The page as it is on a slow network: everything has arrived but the script.
+  const body = text.slice(0, text.indexOf('<script>'));
+  await page.route('**/*', (r) => r.fulfill({ body, contentType: 'text/html' }));
+  await page.goto('./#/ru/');
+  expect(await page.locator('.w:visible').count()).toBe(0);
+  const far = page.locator('#far path');
+  await expect(far).toHaveCSS('fill', 'rgb(0, 0, 0)');
+  const [wide, high] = await far.evaluate((e) => {
+    const { width, height } = e.getBoundingClientRect();
+    return [width / innerWidth, height / innerHeight];
+  });
+  expect(wide).toBeGreaterThan(0.4);
+  expect(high).toBeGreaterThan(0.1);
 });
 
 test('the language changes in place: scroll, form and history stay', async ({ page }) => {
   await page.goto('./#/byte');
   await ready(page);
   await page.evaluate(() => ((window as unknown as { same: boolean }).same = true));
-  await page.locator('#enbyte').fill('Ann');
+  await page.locator('.w[lang=en] [name=byte]').fill('Ann');
   await page.locator('.on .lang').click();
   await expect(page).toHaveURL(/#\/ru\/byte$/);
-  await expect(page.locator('#rubyte')).toHaveValue('Ann');
-  await expect(page.locator('#rubyte')).toBeInViewport();
+  await expect(page.locator('.w[lang=ru] [name=byte]')).toHaveValue('Ann');
+  await expect(page.locator('.w[lang=ru] [name=byte]')).toBeInViewport();
   await expect(page.locator('.on .lang')).toBeFocused();
-  await expect(page.locator('.tag')).toContainText('→');
+  await expect(page.locator('main .tag')).toContainText('→');
   await expect(page.locator('[role=status][lang=ru]')).toHaveText('Русский');
   await expect(page.locator('.on [data-b=ruc2]')).toContainText('Найти');
   await page.goBack();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-  await expect(page.locator('#enbyte')).toBeInViewport();
+  await expect(page.locator('.w[lang=en] [name=byte]')).toBeInViewport();
   await expect(page.locator('.on [data-b=enc2]')).toContainText('Go');
   expect(await page.evaluate(() => (window as unknown as { same: boolean }).same)).toBe(true);
 });

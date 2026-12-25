@@ -65,7 +65,7 @@ const whole = (ph: boolean): Pose => ({
 });
 
 /** Milliseconds of the visitor's event, and the moments in it. */
-export const EVENT = { near: 1100, wave: 2500, away: 2300, end: 6600, last: 9600 };
+export const EVENT = { near: 1000, wave: 2700, away: 2500, end: 6300, last: 8600 };
 
 /** The event: to the empty land, a look at the house going up, and away with the light. */
 export function voyage(from: Pose, t: number): Pose {
@@ -184,6 +184,7 @@ const views: Record<string, (w: number, ph: boolean) => Partial<Pose>> = {
     u: ph ? 0.15 : -0.4,
     v: ph ? 0.65 : 0.5,
   }),
+  // Along the whole file, or over the quarter whose line has been pressed.
   receipt: (w, ph) => ({
     x: 7 * BLOCK + 16.5,
     z: 20 + w * 210,
@@ -196,10 +197,11 @@ const views: Record<string, (w: number, ph: boolean) => Partial<Pose>> = {
     night: 1,
     u: 0.9,
     v: 0.6,
+    ...(life.held[1] > 0 && { ...at(middle(...life.held)), dist: 70, pitch: -0.9 }),
   }),
   // From the end of the file the camera climbs until it sees all of it.
   file: (w, ph) => ({
-    ...blend(near(ph), { ...whole(ph), ...(ph && { dist: 620, sy: 0.2 }) }, ease(w * 2.2 - 0.5)),
+    ...blend(near(ph), { ...whole(ph), ...(ph && { dist: 620, sy: 0.2 }) }, ease(w * 2.2 - 0.2)),
     night: 1,
   }),
   many: (w, ph) => {

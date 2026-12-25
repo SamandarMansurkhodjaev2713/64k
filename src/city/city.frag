@@ -120,10 +120,9 @@ void main() {
     far = t + trip;
     warm = .7 - length(q.xz - lamp.xy) / lamp.z;
     float lit = max(dot(n, sun), 0.), glow = float(v.g) / 255.;
-    if (lit > 0. && t < 400. && walk(q + n * .004 - d * .002, sun, 90)) lit = 0.;
+    if (lit > 0. && px < .075 && walk(q + n * .004 - d * .002, sun, 90)) lit = 0.;
     uint part = v.a & 63u;
     turned = part < 8u && (213 >> part & 1) == 1;   // neighbours differ, one bit for each
-    float fine = glow > .1 ? 1. : 1. - smoothstep(.07, .17, px);      // detail that would only flicker far away
     if (s == 0.) {
       k = lit > 0. ? .9 : .04;
       if (road) {                             // traffic: each car is a set bit of the file
@@ -168,18 +167,23 @@ void main() {
         // Under the hand every window is as clear as print can make it.
         else if (pane && (v.a & 64u) > 0u) k = bit ? c : 1. - c;
         // A dark window is a frame, or a house of zeros would be a blank wall.
-        else if (pane) k = mix(k, c, fine * (bit ? 1. : abs(l - .5) > .23 - px || abs(w - .5) > .16 - px ? .55 : .1));
+        else if (pane) k = mix(k, c, bit ? 1. : abs(l - .5) > .23 - px || abs(w - .5) > .16 - px ? .55 : .1);
       }
       if (glow > .1 && s == 1.) k = 0.;
-      else if (rim < px * 1.2 && fine > .3) k = s == 1. || k > .3 ? 0. : .5;
+      else if (rim < px * 1.2) k = s == 1. || k > .3 ? 0. : .5;
     }
-    // From far away a house is smaller than a dot of ink. First its walls and shadows grow calm,
-    // then roofs and walls become one tone, and only the avenues are left.
-    if (!alive) {
-      k = mix(k, road ? .1 : s == 1. ? .85 : .4, smoothstep(.09, .2, px));
-      k = mix(k, road ? .3 : .75, smoothstep(.15, .32, px));
-      // and at last a block has one tone: the taller its tallest house, the lighter.
-      k = mix(k, .55 + float(texelFetch(roofs, at >> 4, 0).r) / 530., smoothstep(.5, 1.4, px));
+    // Far away a window is smaller than a dot of ink, and a city of them would be noise. There the
+    // roofs are printed flat, on one level and in three tones. When they grow too small for that,
+    // one stands for four, and for four again, so a house is never less than a few dots.
+    if (!alive && px > .045 && (s > 0. || built > 1.5e5)) {
+      float e = log2(px * 5. / sqrt(abs(d.y) + .03)), z = exp2(clamp(ceil(e), 0., 4.));
+      vec2 p = (q - d * (q.y - 4.) / d.y).xz, b = floor(p / 17.), m = p - b * 17., c = floor(m / z), r = m / z - c;
+      r = min(r, 1. - r);
+      uvec2 h = texelFetch(plots, ivec2(mod(b, 17.) * 16. + min(c * z, 15.)), 0).rg;
+      // Seen from the side, or while it is ten dots wide, a house keeps its body, and only its
+      // windows go.
+      e = mix(mix(mix(s == 1. ? .9 : s == 2. ? .12 : .5, .5, smoothstep(.12, .3, px)), max(m.x, m.y) > 16. || min(r.x, r.y) < GAP ? .05 : h.r + h.g > 95u ? 1. : h.r > 50u ? .5 : .2, smoothstep(.12, .2, abs(d.y)) * smoothstep(.075, .09, px)), .95, smoothstep(4., 5., e));
+      k = mix(k, e, smoothstep(.045, .075, px));
     }
   }
   // Night does not fade in: it runs over the city from the camera to the horizon.
