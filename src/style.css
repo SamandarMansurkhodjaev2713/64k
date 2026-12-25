@@ -168,6 +168,7 @@ thead th,
 }
 /* What is under the hand is printed in reverse. */
 .tag,
+.log .yes,
 mark,
 ::selection,
 header [aria-current],
@@ -188,7 +189,6 @@ tr:has(a:hover, a:focus),
    button that builds from it, the house, its line on the receipt. Black on it reads at 7 to 1. */
 .own,
 .mine,
-.log .yes,
 [name='name']:not(:placeholder-shown),
 [name='name']:not(:placeholder-shown) ~ button:not(.q) {
   --ink: #ff4ac4;
@@ -261,9 +261,7 @@ section:not(:only-child) {
 section:first-child:not(:only-child) {
   min-height: 175svh;
 }
-[id$='street'][id] {
-  min-height: 260svh;
-}
+[id$='street'][id],
 [id$='file'][id] {
   min-height: 210svh;
 }
@@ -306,11 +304,14 @@ input:not([type='range']) {
   transition: clip-path 0.2s steps(9);
 }
 /* What the city says while the slabs are rolled up. */
-.how {
+.how,
+.src {
   position: fixed;
   z-index: 3;
-  left: var(--m);
   bottom: var(--m);
+}
+.how {
+  left: var(--m);
 }
 /* A hand cannot press what it does not see. The keyboard can go there, and then it opens. */
 .gone:not(:has(:focus-visible)),
@@ -537,10 +538,7 @@ form:has(+ .log:not([hidden])) > :not(.go) {
 }
 
 .src {
-  position: fixed;
-  z-index: 3;
   right: var(--m);
-  bottom: var(--m);
   width: min(620px, 100vw - 2 * var(--m) - max(340px, 6 * var(--g)) - 12px);
   background: #fff;
   color: #000;
@@ -683,7 +681,7 @@ dialog {
   }
   header a,
   header button {
-    padding: 0 12px;
+    padding: 0 2.4vw;
   }
   /* The words are the lowest third of the sheet, from edge to edge. */
   section {
@@ -714,6 +712,17 @@ dialog {
   .snd {
     margin-left: auto;
   }
+  /* A phone has no other link to the form, so it is there at once, but quietly. */
+  form:has(.hint:empty) .q {
+    display: flex;
+    margin: -28px 0 -12px;
+    padding: 0;
+    border: 0;
+    text-decoration: underline;
+  }
+  form:has(.hint:empty) .q > * {
+    display: none;
+  }
   thead,
   [id$='receipt'] p {
     display: none;
@@ -726,7 +735,7 @@ dialog {
     padding-block: 0;
   }
   .c + .c {
-    margin-top: 46svh;
+    margin-top: 32svh;
     border-top: 3px solid;
     padding-top: 2px;
   }

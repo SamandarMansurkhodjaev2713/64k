@@ -1,6 +1,6 @@
 import { clamp } from './camera.ts';
 import { B, encode, file, find } from './bytes.ts';
-import { byteAt, LODGE, MAX, spot } from './map.ts';
+import { byteAt, LODGE, MAX, SITE, spot } from './map.ts';
 
 /** What the renderer sees. Four channels per plot: height, light, the byte itself, quarter. */
 export const plots = new Uint8Array(MAX * 4);
@@ -180,7 +180,8 @@ export function live(dt: number): boolean {
     const on = own || near || (o >= life.held[0] && o < life.held[1]);
     plots[i + 1] = on ? 255 : light[o] * 255;
     while (q < file.parts.length - 1 && o >= file.parts[q].b) q++;
-    plots[i + 3] = q | (own ? 128 : 0) | (near || mine[o] || warm[o] ? 64 : 0);
+    plots[i + 3] =
+      q | (own || (mine[o] && o >= SITE) ? 128 : 0) | (near || mine[o] || warm[o] ? 64 : 0);
     if (!moving) continue;
     const v = height(o);
     plots[i] = v;

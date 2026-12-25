@@ -10,7 +10,7 @@ There are no libraries, fonts, pictures or styles from outside. Everything is bl
 
 ## What to try
 
-- Write a name on the first screen. Its bytes become a house with that name on it, a wave of light runs from it over all the others, and the camera pulls back until the whole file is in view, and then the other 36 cities that a usual page would fill. Then it comes home, and the house stands beside the words, also after a reload. The receipt gains a line.
+- Write a name on the first screen. Its bytes become a house with that name on it, a wave of light runs from it over all the others, and the camera pulls back until the whole file is in view. Then it comes home, and the house stands beside the words, also after a reload. The receipt gains a line.
 - Press “Touch the city” in the header, or under “The whole file” on a phone. Drag it, turn the wheel, pinch, or use the arrow keys, `+` and `-`. Escape gives the page back.
 - Click any house. It rises, and a line leads to its character in the source.
 - Move the pointer: windows light up under it, stay lit for a while along the way, and the sun follows. Without a pointer the light goes where the camera looks.
@@ -73,17 +73,17 @@ Addresses use the hash because a static host has exactly one real address here. 
 
 MacBook Pro with M1 Pro, Chromium in a visible window on a 120 Hz screen, local server, December 2026. “Phone” is 390×844 with the processor slowed four times, on the same machine.
 
-|                                                         | Desktop           | Phone             |
-| ------------------------------------------------------- | ----------------- | ----------------- |
-| Size of the file                                        | 65,246 bytes      |                   |
-| Sent with gzip                                          | 28 KB             |                   |
-| Largest contentful paint                                | 104 ms            | 296 ms            |
-| Scrolling the home page: median, 95 %, slowest          | 8.3, 9.6, 17.8 ms | 8.3, 9.7, 10.3 ms |
-| The house, the wave and the way out to 37 cities, 9.6 s | 8.3, 9.4, 10.4 ms | 8.3, 9.7, 18.3 ms |
-| Way in: slowest frame                                   | 28 ms             | 85 ms             |
-| Opening the menu: slowest frame                         | 33 ms             | 58 ms             |
-| Changing the language: until the first letters          | 57 ms             | 105 ms            |
-| Layout shift                                            | 0                 | 0                 |
+|                                                       | Desktop           | Phone             |
+| ----------------------------------------------------- | ----------------- | ----------------- |
+| Size of the file                                      | 65,266 bytes      |                   |
+| Sent with gzip                                        | 28 KB             |                   |
+| Largest contentful paint                              | 104 ms            | 296 ms            |
+| Scrolling the home page: median, 95 %, slowest        | 8.3, 9.6, 17.8 ms | 8.3, 9.7, 10.3 ms |
+| The house, the wave and the way out to the whole file | 8.3, 9.4, 10.4 ms | 8.3, 9.7, 18.3 ms |
+| Way in: slowest frame                                 | 28 ms             | 85 ms             |
+| Opening the menu: slowest frame                       | 33 ms             | 58 ms             |
+| Changing the language: until the first letters        | 57 ms             | 105 ms            |
+| Layout shift                                          | 0                 | 0                 |
 
 The frame times are from 25 December 2026. Later changes touched only words and the tags in the head. The paint times are those of an earlier release.
 

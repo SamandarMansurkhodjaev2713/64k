@@ -16,7 +16,7 @@ export const number = (n: number, digits = 0) =>
 
 const field = (form: HTMLFormElement, name: string) => $<HTMLInputElement>(`[name=${name}]`, form);
 
-function complain(form: HTMLFormElement, name: string, text: string): boolean {
+export function complain(form: HTMLFormElement, name: string, text: string): boolean {
   const input = field(form, name);
   const id = site.tongue + name + '-e';
   let err = document.getElementById(id);

@@ -463,6 +463,30 @@ test('a change of the language does not make the page longer than its last slab'
   }
 });
 
+test('from the last screen a press leads to a form that is there at once', async ({ page }) => {
+  await page.goto('./#/');
+  await ready(page);
+  for (const lang of ['en', 'ru']) {
+    for (const [i, form] of ['deploy', 'price'].entries()) {
+      await page.evaluate(() => scrollTo(0, 1e6));
+      await page.waitForTimeout(400);
+      await page.locator('.w.on [id$=many] a[data-b]').nth(i).click();
+      const slab = page.locator(`.w.on main.on .c:has([data-f=${form}])`);
+      await expect(slab).toBeInViewport({ timeout: 500 });
+      await expect(slab).not.toHaveClass(/gone/, { timeout: 500 });
+      // Whoever scrolls on at once does not lose it either.
+      await page.evaluate(() => scrollTo(0, 1e6));
+      await page.waitForTimeout(400);
+      await expect(slab).toBeInViewport();
+      await expect(slab).not.toHaveClass(/gone/);
+      await page.goBack();
+      await expect(page.locator('.w.on main.on [id$=many]')).toBeAttached();
+    }
+    if (lang === 'en') await page.locator('.w.on .lang').click();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
+  }
+});
+
 test('the menu opens at real addresses', async ({ page }) => {
   await page.goto('./#/');
   await ready(page);
@@ -512,7 +536,10 @@ test('the source panel leaves the words of its section free', async ({ page }) =
   }
 });
 
-test('a name becomes a house, lights the city, and goes on the receipt', async ({ page }) => {
+test('a name becomes a house, lights the city, and goes on the receipt', async ({
+  page,
+  isMobile,
+}) => {
   await page.goto('./#/');
   await ready(page);
   const field = page.locator('.on [name=name]');
@@ -521,7 +548,8 @@ test('a name becomes a house, lights the city, and goes on the receipt', async (
   await expect(page.locator('#enname-e')).toContainText('Write your name here');
   await expect(field).toBeFocused();
   await field.fill('Анна');
-  await expect(page.locator('.on [data-b=ena1]')).toBeHidden();
+  // A phone has no form in its bar, so there the quiet way to it is open from the start.
+  await expect(page.locator('.on [data-b=ena1]')).toBeVisible({ visible: isMobile });
   await build.click();
   // What has happened is said at once, and the house wears its name.
   await expect(page.locator('.how')).toContainText('8 bytes', { timeout: 500 });

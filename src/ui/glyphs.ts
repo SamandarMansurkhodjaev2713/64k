@@ -1,7 +1,7 @@
 /*!=font*/
 /**
  * Pen strokes on a grid 4 wide and 6 tall: pairs of digits are x and y, a space lifts the pen.
- * A y of 9 is the floor above the letters, where the breve and the two dots live.
+ * A y of 8 or 9 is the floor above the letters, where the breve and the two dots live.
  */
 export const GLYPHS: Record<string, string> = {
   A: '0602204246 0444',
@@ -14,7 +14,7 @@ export const GLYPHS: Record<string, string> = {
   H: '0006 4046 0343',
   I: '0006',
   J: '40460604',
-  K: '0006 400346',
+  K: '0006 401346',
   L: '000646',
   M: '0600234046',
   N: '06004640',
@@ -50,7 +50,7 @@ export const GLYPHS: Record<string, string> = {
   Ж: '3036 003306 603366',
   З: '00404606 1343',
   И: '00064046',
-  Й: '00064046 1939',
+  Й: '00064046 192839',
   Л: '0602204046',
   П: '06004046',
   У: '000343 404606',
