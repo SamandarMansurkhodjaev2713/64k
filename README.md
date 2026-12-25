@@ -10,7 +10,7 @@ There are no libraries, fonts, pictures or styles from outside. Everything is bl
 
 ## What to try
 
-- Write a name on the first screen. Its bytes become a house with that name on it, a wave of light runs from it over all the others, and the camera pulls back until the whole file is in view, and then the other 36 cities that a usual page would fill. Then it comes home, and the house stands beside the words, also after a reload. The receipt gains a line.
+- Write a name on the first screen. Its bytes become a house with that name on it, a wave of light runs from it over all the others, and the camera pulls back until the whole file is in view. Then it comes home, and the house stands beside the words, also after a reload. The receipt gains a line.
 - Press “Touch the city” in the header, or under “The whole file” on a phone. Drag it, turn the wheel, pinch, or use the arrow keys, `+` and `-`. Escape gives the page back.
 - Click any house. It rises, and a line leads to its character in the source.
 - Move the pointer: windows light up under it, stay lit for a while along the way, and the sun follows. Without a pointer the light goes where the camera looks.

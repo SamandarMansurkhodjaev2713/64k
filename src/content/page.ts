@@ -82,9 +82,9 @@ export function page(t: Copy, lang: 'en' | 'ru'): string {
     'l',
     h(1, t.pricing.h) +
       p(t.pricing.p) +
-      `</div><div class=c><form data-f=price><label>${t.pricing.weight} <output data-o=w></output><input name=w type=range min=0 max=100 step=any value=40></label><label>${t.pricing.visits} <output data-o=v></output><input name=v type=range min=20 max=80 value=50></label>
-<fieldset><legend>${t.pricing.sizes}</legend><button data-w=14>${t.pricing.trip}</button><button data-w=0>${t.pricing.one}</button><button data-w=2412>${t.pricing.median}</button></fieldset></form>
-<table><tr><th>${t.pricing.cities}<td data-o=c><tr><th>${t.pricing.sent}<td data-o=s><tfoot><tr><th>${t.pricing.month}<td data-o=m></table>` +
+      `</div><div class=c><form data-f=price><label>${t.pricing.weight} <output data-o=w></output><input name=w type=range min=0 max=100 step=any value=85></label><label>${t.pricing.visits} <output data-o=v></output><input name=v type=range min=20 max=80 value=50></label></form>
+<table><tr><th>${t.pricing.cities}<td data-o=c><tr><th>${t.pricing.sent}<td data-o=s><tfoot><tr><th>${t.pricing.month}<td data-o=m></table>
+<fieldset><legend>${t.pricing.sizes}</legend><button data-w=14>${t.pricing.trip}</button><button data-w=0>${t.pricing.one}</button><button data-w=2412>${t.pricing.median}</button></fieldset>` +
       row(deploy('b1')),
   );
 

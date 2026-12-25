@@ -9,10 +9,8 @@ export function trace(text: string) {
   let d = '';
   let width = 0;
   let y = 0;
-  let tail = 0;
   for (const row of text.toUpperCase().split('|')) {
-    if (/[ЙЁ]/.test(row)) y += 2.4;
-    tail = /[,ДЦЩ]/.test(row) ? 1 : 0;
+    if (/[ЙЁ]/.test(row)) y += 2.8;
     let x = 0;
     for (const c of row.trim()) {
       const strokes = GLYPHS[c];
@@ -24,7 +22,7 @@ export function trace(text: string) {
       for (const s of strokes.split(' ')) {
         for (let i = 0; i < s.length; i += 2) {
           m = Math.max(m, +s[i]);
-          d += `${i ? 'L' : 'M'}${x + +s[i]} ${(y + (s[i + 1] === '9' ? -2 : +s[i + 1])).toFixed(1)}`;
+          d += `${i ? 'L' : 'M'}${x + +s[i]} ${(y + (+s[i + 1] > 7 ? 3.5 - +s[i + 1] * 0.7 : +s[i + 1])).toFixed(1)}`;
         }
         if (s.length === 2) d += 'l.01 0';
       }
@@ -32,8 +30,10 @@ export function trace(text: string) {
     }
     width = Math.max(width, x - 2.3);
     y += LINE;
+    // Feet and commas need room of their own.
+    if (/[,ДЦЩ]/.test(row)) y++;
   }
-  return { d, width, height: y - LINE + 6 + tail };
+  return { d, width, height: y - LINE + 6 };
 }
 
 export function pen(text: string, weight = 1.55): string {

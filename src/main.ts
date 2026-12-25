@@ -39,7 +39,7 @@ import {
   PRESS,
   stand,
 } from './ui/dom.ts';
-import { address, byte, deploy, enter, name, price } from './ui/forms.ts';
+import { address, byte, complain, deploy, enter, name, price } from './ui/forms.ts';
 import { close, menu } from './ui/menu.ts';
 import { letter } from './ui/pen.ts';
 import { say, sign } from './ui/signs.ts';
@@ -740,11 +740,14 @@ on(document, 'click', (e) => {
   }
 });
 on(document, 'input', (e) => {
-  const f = (e.target as Element).closest('form');
+  const i = e.target as HTMLInputElement;
+  const f = i.closest('form');
+  // The advice leaves with the first letter.
+  if (f && i.ariaInvalid) complain(f, i.name, '');
   if (f?.dataset.f === 'price') price();
   if (f?.dataset.f === 'name') {
     redress($('button', f));
-    sing(encode((e.target as HTMLInputElement).value).slice(-1));
+    sing(encode(i.value).slice(-1));
   }
 });
 on(document, 'submit', (e) => {

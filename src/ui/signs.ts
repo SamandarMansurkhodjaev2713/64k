@@ -30,5 +30,6 @@ export function sign(yes: boolean): void {
         )
       : null;
   plate.hidden = !p;
-  if (p) plate.style.translate = `${p[0]}px ${p[1] - 32}px`;
+  if (p)
+    plate.style.translate = `${Math.min(p[0], innerWidth - plate.offsetWidth)}px ${p[1] - 32}px`;
 }

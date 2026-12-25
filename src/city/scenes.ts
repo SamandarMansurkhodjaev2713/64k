@@ -65,7 +65,7 @@ const whole = (ph: boolean): Pose => ({
 });
 
 /** Milliseconds of the visitor's event, and the moments in it. */
-export const EVENT = { near: 1000, wave: 2700, away: 2500, end: 6300, last: 8600 };
+export const EVENT = { near: 1000, wave: 4100, away: 4300, end: 7000, last: 7400 };
 
 /** The event: to the empty land, a look at the house going up, and away with the light. */
 export function voyage(from: Pose, t: number): Pose {
@@ -73,14 +73,7 @@ export function voyage(from: Pose, t: number): Pose {
   a.yaw += (t - EVENT.away) / 9000;
   if (t < EVENT.near) return blend(from, a, ease(t / EVENT.near), 18);
   const all = whole(site.phone);
-  let b = blend(a, all, ease((t - EVENT.away) / (EVENT.end - EVENT.away)));
-  // And on, until this file is one city of the thirty-seven that a usual page would fill.
-  if (t > EVENT.end)
-    b = blend(
-      b,
-      { ...all, ...views.many(1, site.phone), sx: all.sx * 1.2, sy: all.sy },
-      ease((t - EVENT.end) / (EVENT.last - EVENT.end - 300)),
-    );
+  const b = blend(a, all, ease((t - EVENT.away) / (EVENT.end - EVENT.away)));
   // The night comes with the light. The camera arrives after it.
   return { ...b, night: +(t >= EVENT.last) };
 }
@@ -119,7 +112,8 @@ const views: Record<string, (w: number, ph: boolean) => Partial<Pose>> = {
       // Over the middle of an avenue. A Russian letter is twice as high as an English one.
       x: b * BLOCK + 16.5,
       z: z - 16 + 60 * t * (0.3 + 0.7 * t),
-      y: 1.2 + (ru() ? 11.2 : 5.4) * (1 - ease(t / 0.75)) + 12 * ease(w * 9 - 6.3),
+      // It stays over the cars, or the nearest walls would be blank paper.
+      y: 3.4 + (ru() ? 9 : 3.2) * (1 - ease(t / 0.75)) + 12 * ease(w * 9 - 6.3),
       // The camera turns on the spot, or a hand could push it into a wall.
       dist: 0.5,
       yaw: 0,
@@ -159,10 +153,11 @@ const views: Record<string, (w: number, ph: boolean) => Partial<Pose>> = {
     };
   },
   code: (w, ph) => ({
+    // Low, along the lit street: the plans of roofs are before it and after it.
     ...at(middle(...busiest())),
-    dist: ph ? 19 : 25,
+    dist: ph ? 17 : 19,
     yaw: 2.3 + w * 0.5,
-    pitch: -0.62,
+    pitch: -0.3,
     roll: 0.16,
     sx: -0.35,
     sy: ph ? 0.35 : 0.1,

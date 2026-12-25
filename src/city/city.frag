@@ -89,7 +89,7 @@ void main() {
   vec2 uv = ((vec2(fc) + .5) * coarse * 2. - res) / res.y - shift;
   vec3 d = normalize(fwd * lens + right * uv.x + up * uv.y), o = eye;
   float k, far = 1e4, wet = 1., trip = 0.; // k: 0 is ink, 1 is paper
-  bool turned = false, alive = false;      // a quarter printed in reverse; a pixel in colour
+  bool turned = false, alive = false, his = false; // a quarter printed in reverse; a burning window; in colour
   bool line = false;                       // a line of the engraving on the water
   float warm = 0.;                         // light that the visitor's house throws on its neighbours
   bool got = walk(o, d, 300);
@@ -154,7 +154,8 @@ void main() {
         // Behind the wave most windows go out soon, and a few stay lit for long.
         // The other cities of a heavy page are not the visitor's.
         float w0 = passed(q.xz), l = fract(y), c = k > .3 ? 0. : 1.;
-        bool own = max(q.x, q.z) < 272. && (v.a > 127u || w0 > 0. && w0 < wave.z * (.1 + pow(hash(float(at.x + at.y * 256)), 6.)));
+        his = v.a > 127u;
+        bool own = max(q.x, q.z) < 272. && (his || w0 > 0. && w0 < wave.z * (.1 + pow(hash(float(at.x + at.y * 256)), 6.)));
         // From near a wall has storeys.
         if (l < px * 1.5 && px < .04) k = mix(k, c, .4);
         // Farther off his windows grow, or they would be single specks of colour.
@@ -193,5 +194,5 @@ void main() {
   k *= wet;
   // The colour takes the first dots of the same matrix, so lit paper stays an even print.
   float dot_ = bayer(fc);
-  ink = vec4(step(dot_, k) * (alive || dot_ < warm * k ? ALIVE : vec3(1)), 1);
+  ink = vec4(step(dot_, k) * (alive && his || dot_ < warm * k ? ALIVE : vec3(1)), 1);
 }

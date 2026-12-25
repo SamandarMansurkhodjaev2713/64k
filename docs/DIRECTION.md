@@ -12,13 +12,13 @@ The house stands at the edge and not in the middle of the city, because that is 
 
 Pink `#ff4ac4` means **your bytes** and nothing else. Until a name is written the whole site is black and white, so the first pink thing on the page is made by the visitor.
 
-| Where        | What is pink                                                                                     |
-| ------------ | ------------------------------------------------------------------------------------------------ |
-| First screen | The field from the first letter on, and the button, which wears the skyline of the name          |
-| City         | The windows of the visitor's house, the light it throws on the ground, and the wave it sends out |
-| 37 cities    | The corner where that house stands. The wave stays inside this file, the others are not yours    |
-| Receipt      | The line with the visitor's name                                                                 |
-| Deploy       | The finished order, which has built a house too                                                  |
+| Where        | What is pink                                                                                                       |
+| ------------ | ------------------------------------------------------------------------------------------------------------------ |
+| First screen | The field from the first letter on, and the button, which wears the skyline of the name                            |
+| City         | The windows of the visitor's house and the light it throws on the ground. The wave it sends out is black and white |
+| 37 cities    | The corner where that house stands. The others are not yours                                                       |
+| Receipt      | The line with the visitor's name                                                                                   |
+| Deploy       | The house that the finished order has built                                                                        |
 
 What is under the hand is printed in reverse, and the windows around it become clear. A chosen byte is a white tower with a white line to its character.
 
